@@ -117,6 +117,12 @@ configure_greetd() {
     fi
     sudo install -d -m 0750 -o trude-greeter -g trude-greeter \
         /var/lib/TruDE-greeter /var/cache/tuigreet
+
+    # Use offline, per-user masks so the login screen cannot claim audio devices.
+    sudo -H -u trude-greeter env -u XDG_CONFIG_HOME systemctl --user --root=/ --no-reload mask \
+        pipewire.service pipewire.socket pipewire-pulse.service pipewire-pulse.socket \
+        wireplumber.service filter-chain.service
+
     sudo install -D -m 0755 "$repo_dir/scripts/greetd/greeter" /usr/local/libexec/TruDE-greet
     sudo install -D -m 0644 "$repo_dir/configs/greetd/config.toml" /etc/greetd/config.toml
     sudo install -D -m 0644 "$repo_dir/configs/greetd/power.rules" /etc/polkit-1/rules.d/50-TruDE-greeter-power.rules
