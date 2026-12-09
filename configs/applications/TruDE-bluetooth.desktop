@@ -2,6 +2,6 @@
 Type=Application
 Name=Bluetooth
 Comment=Manage Bluetooth devices and connections
-Exec=footclient --app-id=bluetooth-tui --title=Bluetooth --override=colors.regular0=000000 --window-size-chars=82x26 TruDE-bluetooth-tui
+Exec=footclient --app-id=bluetooth-tui --title=Bluetooth --window-size-chars=82x26 TruDE-bluetooth-tui
 Terminal=false
 Categories=Settings;HardwareSettings;

@@ -2,6 +2,10 @@
 # shellcheck shell=bash
 [[ $- != *i* ]] && return
 
+if [ -t 1 ] && [ "${TERM:-}" != linux ] && [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/TruDE/theme.osc" ]; then
+    command cat "${XDG_CONFIG_HOME:-$HOME/.config}/TruDE/theme.osc"
+fi
+
 # Keep user-installed and TruDE utilities available without growing PATH
 # every time this file is sourced.
 case :$PATH: in

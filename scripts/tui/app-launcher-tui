@@ -87,10 +87,10 @@ selection=$(
         }
     ' \
     | LC_ALL=C sort -f -k1,1 \
-    | awk -F '\t' -v terminal_columns="$terminal_columns" '
+    | awk -F '\t' -v terminal_columns="$terminal_columns" -v muted_rgb="$THEME_FG_MUTED_RGB" '
         BEGIN {
             OFS = "\t"
-            muted = "\033[38;2;142;142;150m"
+            muted = "\033[38;2;" muted_rgb "m"
             reset = "\033[0m"
         }
         function truncate_description(value, limit) {

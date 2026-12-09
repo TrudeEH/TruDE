@@ -347,6 +347,8 @@ icon_theme=Adwaita
 standard_dialogs=default
 style=Adwaita-Dark
 QT6CT
+
+    "$repo_dir/scripts/lib/apply-theme" --no-reload
 }
 
 link_config() {
@@ -373,7 +375,7 @@ link_configs() {
     link_config "$repo_dir/scripts/hypr/lock-session" "$HOME/.local/bin/TruDE-lock-session"
     link_config "$sleep_unit" "$config_dir/systemd/user/TruDE-lock-before-sleep.service"
     link_config "$sleep_unit" "$config_dir/systemd/user/graphical-session.target.wants/TruDE-lock-before-sleep.service"
-    link_config "$repo_dir/configs/hypr/hyprlock.conf" "$config_dir/hypr/hyprlock.conf"
+    link_config "$repo_dir/scripts/lib/apply-theme" "$HOME/.local/bin/TruDE-apply-theme"
     link_config "$repo_dir/configs/uwsm/env-hyprland" "$config_dir/uwsm/env-hyprland"
     link_config "$repo_dir/assets/wallpapers/default.jpg" "$HOME/.local/share/backgrounds/TruDE-wallpaper.jpg"
     link_config "$repo_dir/scripts/hypr/set-wallpaper" "$HOME/.local/bin/TruDE-set-wallpaper"
@@ -435,20 +437,14 @@ link_configs() {
     if [ ! -e "$reminder" ]; then
         link_config "$repo_dir/configs/autostart/TruDE-task-notifications.desktop" "$reminder"
     fi
-    link_config "$repo_dir/configs/mako/config" "$config_dir/mako/config"
     link_config "$repo_dir/configs/systemd/user/mako.service.d/override.conf" "$config_dir/systemd/user/mako.service.d/override.conf"
-    link_config "$repo_dir/configs/btop/themes/TruDE.theme" "$config_dir/btop/themes/TruDE.theme"
-    link_config "$repo_dir/configs/qt6ct/colors/TruDE.conf" "$config_dir/qt6ct/colors/TruDE.conf"
     link_config "$repo_dir/configs/systemd/user/hyprpolkitagent.service.d/theme.conf" "$config_dir/systemd/user/hyprpolkitagent.service.d/theme.conf"
     link_config "$repo_dir/configs/systemd/user/xdg-desktop-portal-hyprland.service.d/theme.conf" "$config_dir/systemd/user/xdg-desktop-portal-hyprland.service.d/theme.conf"
     link_config "$repo_dir/configs/gtk/settings.ini" "$config_dir/gtk-3.0/settings.ini"
-    link_config "$repo_dir/configs/foot/foot.ini" "$config_dir/foot/foot.ini"
     link_config "$repo_dir/configs/micro/settings.json" "$config_dir/micro/settings.json"
-    link_config "$repo_dir/configs/micro/colorschemes/TruDE.micro" "$config_dir/micro/colorschemes/TruDE.micro"
     link_config "$repo_dir/configs/micro/syntax/css.yaml" "$config_dir/micro/syntax/css.yaml"
     link_config "$repo_dir/configs/superfile/env" "$config_dir/superfile/env"
     link_config "$repo_dir/configs/superfile/config.toml" "$config_dir/superfile/config.toml"
-    link_config "$repo_dir/configs/superfile/theme/TruDE.toml" "$config_dir/superfile/theme/TruDE.toml"
     link_config "$repo_dir/configs/bash/bashrc" "$HOME/.bashrc"
 
 }

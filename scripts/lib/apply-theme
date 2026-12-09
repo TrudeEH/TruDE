@@ -1,0 +1,697 @@
+#!/bin/sh
+# Generate and apply TruDE's active theme (oled or dark) and accent color across
+# all desktop, terminal, and TUI components without modifying repository files.
+set -eu
+
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+preferences_file=$config_home/TruDE/settings.json
+theme_dir=$config_home/TruDE/theme
+theme_env=$config_home/TruDE/theme.env
+theme_osc=$config_home/TruDE/theme.osc
+theme_tui_osc=$config_home/TruDE/theme-tui.osc
+
+reload=true
+for arg in "$@"; do
+    case $arg in
+        --no-reload) reload=false ;;
+    esac
+done
+
+theme=oled
+accent='#ffbe6f'
+if [ -f "$preferences_file" ] && command -v jq >/dev/null 2>&1; then
+    read_theme=$(jq -r '.appearance.theme // "oled"' "$preferences_file" 2>/dev/null || printf oled)
+    read_accent=$(jq -r '.appearance.accent // "#ffbe6f"' "$preferences_file" 2>/dev/null || printf '#ffbe6f')
+    case $read_theme in
+        oled|dark) theme=$read_theme ;;
+    esac
+    clean_accent=$(printf '%s' "$read_accent" | tr 'A-F' 'a-f')
+    clean_accent=${clean_accent#\#}
+    case $clean_accent in
+        [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) accent="#$clean_accent" ;;
+    esac
+fi
+
+accent_hex=${accent#\#}
+
+# Base palette per theme.
+if [ "$theme" = dark ]; then
+    bar_outer=1d1d20
+    bar_bg=222226
+    bg0=222226
+    bg1=28282c
+    bg2=2e2e32
+    bg3=38383c
+    bg4=424247
+    raised=38383c
+    qt_mid=303034
+    qt_midlight=47474b
+    qt_light=55555a
+    qt_disabled_placeholder=777777
+    border=55555a
+    border_visible=77767b
+    border_box=aaaaaa
+    border_hypr=ffffff1a
+    hyprlock_input=38383ccc
+    fg=ffffff
+    fg_muted=aaaaaa
+    fg_hover=bfbfc0
+    warn=f8e45c
+    crit=f66151
+    ok=57e389
+    info=99c1f1
+    ansi0=38383c
+    ansi1=ff7b72
+    ansi2=8fd694
+    ansi3=f8e45c
+    ansi4=8cb4ff
+    ansi5=d8a8ff
+    ansi6=8bd5ca
+    ansi7=ffffff
+    ansi8=aaaaaa
+    ansi9=ff8f87
+    ansi10=a5e3a8
+    ansi11=faf089
+    ansi12=a8c7ff
+    ansi13=e5c6ff
+    ansi14=a9e6dc
+    ansi15=ffffff
+    dark_accent_hover_fg=595953
+    light_accent_hover_fg=bfbfc0
+else
+    bar_outer=000000
+    bar_bg=000000
+    bg0=000000
+    bg1=141416
+    bg2=1f1f22
+    bg3=2b2b2f
+    bg4=37373c
+    raised=1f1f22
+    qt_mid=18181b
+    qt_midlight=2d2d32
+    qt_light=3a3a40
+    qt_disabled_placeholder=5c5c64
+    border=3a3a40
+    border_visible=48484f
+    border_box=5c5c64
+    border_hypr=ffffff26
+    hyprlock_input=141416d9
+    fg=f0f0f2
+    fg_muted=8e8e96
+    fg_hover=b0b0b8
+    warn=f0d455
+    crit=f26d6d
+    ok=6ec97f
+    info=6ea0f5
+    ansi0=2b2b2f
+    ansi1=f26d6d
+    ansi2=6ec97f
+    ansi3=f0d455
+    ansi4=6ea0f5
+    ansi5=c58bf2
+    ansi6=64c7ba
+    ansi7=e4e4e8
+    ansi8=7a7a82
+    ansi9=ff8a8a
+    ansi10=8ee09c
+    ansi11=f7e380
+    ansi12=91b8ff
+    ansi13=d9afff
+    ansi14=88dfd3
+    ansi15=ffffff
+    dark_accent_hover_fg=3a3a40
+    light_accent_hover_fg=b0b0b8
+fi
+
+# Preserve exact signature orange-yellow ANSI pair when using the default orange accent.
+if [ "$accent_hex" = ffbe6f ]; then
+    ansi3=ffbe6f
+    if [ "$theme" = dark ]; then
+        ansi11=ffcf8a
+    else
+        ansi11=ffd394
+    fi
+fi
+
+# Derive accent_strong, contrast polarity, and closest GTK accent enum.
+derived=$(awk -v hex="$accent_hex" '
+    function hexval(s,    i, c, v, n) {
+        n = 0
+        for (i = 1; i <= length(s); i++) {
+            c = substr(s, i, 1)
+            v = index("0123456789abcdef", c) - 1
+            n = n * 16 + v
+        }
+        return n
+    }
+    function clamp(v) { return v < 0 ? 0 : (v > 255 ? 255 : int(v + 0.5)) }
+    BEGIN {
+        r = hexval(substr(hex, 1, 2))
+        g = hexval(substr(hex, 3, 2))
+        b = hexval(substr(hex, 5, 2))
+        lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+        light = (lum >= 0.38) ? "true" : "false"
+
+        # Hand-tuned strong variants for built-in presets.
+        presets["ffbe6f"] = "ffa348 orange"
+        presets["f26d6d"] = "e04f4f red"
+        presets["6ec97f"] = "4fb563 green"
+        presets["6ea0f5"] = "4d85ea blue"
+        presets["64c7ba"] = "43b3a4 teal"
+        presets["f0d455"] = "e0be30 yellow"
+        presets["c58bf2"] = "ae6be8 purple"
+        presets["f48fb1"] = "e86c96 pink"
+        presets["c0c4cc"] = "9fa5b0 slate"
+
+        if (hex in presets) {
+            split(presets[hex], p, " ")
+            strong = p[1]
+            gtk = p[2]
+        } else {
+            if (lum >= 0.40) {
+                sr = clamp(r * 0.82); sg = clamp(g * 0.82); sb = clamp(b * 0.82)
+            } else {
+                sr = clamp(r + (255 - r) * 0.22)
+                sg = clamp(g + (255 - g) * 0.22)
+                sb = clamp(b + (255 - b) * 0.22)
+            }
+            strong = sprintf("%02x%02x%02x", sr, sg, sb)
+
+            rn = r / 255.0; gn = g / 255.0; bn = b / 255.0
+            mx = rn; if (gn > mx) mx = gn; if (bn > mx) mx = bn
+            mn = rn; if (gn < mn) mn = gn; if (bn < mn) mn = bn
+            d = mx - mn
+            sat = (mx == 0) ? 0 : (d / mx)
+            if (sat < 0.16) {
+                gtk = "slate"
+            } else {
+                if (mx == rn) h = 60.0 * (((gn - bn) / d) + (gn < bn ? 6.0 : 0.0))
+                else if (mx == gn) h = 60.0 * (((bn - rn) / d) + 2.0)
+                else h = 60.0 * (((rn - gn) / d) + 4.0)
+                if (h < 15 || h >= 345) gtk = "red"
+                else if (h < 42) gtk = "orange"
+                else if (h < 68) gtk = "yellow"
+                else if (h < 155) gtk = "green"
+                else if (h < 195) gtk = "teal"
+                else if (h < 255) gtk = "blue"
+                else if (h < 305) gtk = "purple"
+                else gtk = "pink"
+            }
+        }
+        printf "%s %s %s\n", strong, light, gtk
+    }
+')
+set -- $derived
+accent_strong=$1
+accent_light=$2
+gtk_accent=$3
+
+if [ "$accent_light" = true ]; then
+    accent_fg=$bg0
+    accent_hover_fg=$dark_accent_hover_fg
+else
+    accent_fg=$fg
+    accent_hover_fg=$light_accent_hover_fg
+fi
+
+hex_to_rgb() {
+    awk -v hex="$1" '
+        function hv(s, i, v, n) {
+            n = 0
+            for (i = 1; i <= length(s); i++) {
+                v = index("0123456789abcdef", substr(s, i, 1)) - 1
+                n = n * 16 + v
+            }
+            return n
+        }
+        BEGIN { printf "%d;%d;%d", hv(substr(hex,1,2)), hv(substr(hex,3,2)), hv(substr(hex,5,2)) }
+    '
+}
+
+bg0_rgb=$(hex_to_rgb "$bg0")
+raised_rgb=$(hex_to_rgb "$raised")
+fg_rgb=$(hex_to_rgb "$fg")
+fg_muted_rgb=$(hex_to_rgb "$fg_muted")
+accent_rgb=$(hex_to_rgb "$accent_hex")
+accent_strong_rgb=$(hex_to_rgb "$accent_strong")
+accent_fg_rgb=$(hex_to_rgb "$accent_fg")
+crit_rgb=$(hex_to_rgb "$crit")
+
+mkdir -p "$theme_dir"
+
+atomic_write() {
+    target=$1
+    tmp=$(mktemp "$target.XXXXXX") || return 1
+    cat > "$tmp"
+    chmod 644 "$tmp"
+    mv "$tmp" "$target"
+}
+
+link_generated() {
+    src=$1
+    dst=$2
+    mkdir -p "$(dirname "$dst")"
+    if [ -L "$dst" ] && [ "$(readlink -f "$dst" 2>/dev/null || :)" = "$src" ]; then
+        return 0
+    fi
+    ln -sfn "$src" "$dst"
+}
+
+# 1. Machine-readable theme environment (sourced by ui.sh, parsed by C tools).
+atomic_write "$theme_env" <<EOF
+THEME_NAME=$theme
+THEME_BAR_OUTER=$bar_outer
+THEME_BAR_BG=$bar_bg
+THEME_BG0=$bg0
+THEME_BG1=$bg1
+THEME_BG2=$bg2
+THEME_BG3=$bg3
+THEME_BG4=$bg4
+THEME_RAISED=$raised
+THEME_BORDER=$border
+THEME_BORDER_VISIBLE=$border_visible
+THEME_BORDER_HYPR=$border_hypr
+THEME_FG=$fg
+THEME_FG_MUTED=$fg_muted
+THEME_FG_HOVER=$fg_hover
+THEME_ACCENT=$accent_hex
+THEME_ACCENT_STRONG=$accent_strong
+THEME_ACCENT_LIGHT=$accent_light
+THEME_ACCENT_FG=$accent_fg
+THEME_ACCENT_HOVER_FG=$accent_hover_fg
+THEME_WARN=$warn
+THEME_CRIT=$crit
+THEME_OK=$ok
+THEME_INFO=$info
+THEME_GTK_ACCENT=$gtk_accent
+THEME_BG0_RGB=$bg0_rgb
+THEME_RAISED_RGB=$raised_rgb
+THEME_FG_RGB=$fg_rgb
+THEME_FG_MUTED_RGB=$fg_muted_rgb
+THEME_ACCENT_RGB=$accent_rgb
+THEME_ACCENT_STRONG_RGB=$accent_strong_rgb
+THEME_ACCENT_FG_RGB=$accent_fg_rgb
+THEME_CRIT_RGB=$crit_rgb
+EOF
+
+# 2. Pre-rendered OSC sequences for normal terminals and whiptail/newt TUIs.
+osc_tmp=$(mktemp "$theme_osc.XXXXXX")
+printf '\033]10;#%s\033\\\033]11;#%s\033\\\033]12;#%s\033\\\033]17;#%s\033\\\033]19;#%s\033\\' \
+    "$fg" "$bg0" "$accent_hex" "$accent_hex" "$accent_fg" > "$osc_tmp"
+printf '\033]4;0;#%s\033\\\033]4;1;#%s\033\\\033]4;2;#%s\033\\\033]4;3;#%s\033\\\033]4;4;#%s\033\\\033]4;5;#%s\033\\\033]4;6;#%s\033\\\033]4;7;#%s\033\\' \
+    "$ansi0" "$ansi1" "$ansi2" "$ansi3" "$ansi4" "$ansi5" "$ansi6" "$ansi7" >> "$osc_tmp"
+printf '\033]4;8;#%s\033\\\033]4;9;#%s\033\\\033]4;10;#%s\033\\\033]4;11;#%s\033\\\033]4;12;#%s\033\\\033]4;13;#%s\033\\\033]4;14;#%s\033\\\033]4;15;#%s\033\\' \
+    "$ansi8" "$ansi9" "$ansi10" "$ansi11" "$ansi12" "$ansi13" "$ansi14" "$ansi15" >> "$osc_tmp"
+chmod 644 "$osc_tmp"
+mv "$osc_tmp" "$theme_osc"
+
+tui_osc_tmp=$(mktemp "$theme_tui_osc.XXXXXX")
+printf '\033]10;#%s\033\\\033]11;#%s\033\\\033]12;#%s\033\\\033]17;#%s\033\\\033]19;#%s\033\\' \
+    "$fg" "$bg0" "$accent_hex" "$accent_hex" "$accent_fg" > "$tui_osc_tmp"
+printf '\033]4;0;#%s\033\\\033]4;1;#%s\033\\\033]4;2;#%s\033\\\033]4;3;#%s\033\\\033]4;4;#%s\033\\\033]4;5;#%s\033\\\033]4;6;#%s\033\\\033]4;7;#%s\033\\' \
+    "$bg0" "$crit" "$ok" "$accent_hex" "$ansi4" "$ansi5" "$ansi6" "$fg" >> "$tui_osc_tmp"
+printf '\033]4;8;#%s\033\\\033]4;9;#%s\033\\\033]4;10;#%s\033\\\033]4;11;#%s\033\\\033]4;12;#%s\033\\\033]4;13;#%s\033\\\033]4;14;#%s\033\\\033]4;15;#%s\033\\' \
+    "$fg_muted" "$ansi9" "$ansi10" "$accent_hex" "$ansi12" "$ansi13" "$ansi14" "$fg" >> "$tui_osc_tmp"
+chmod 644 "$tui_osc_tmp"
+mv "$tui_osc_tmp" "$theme_tui_osc"
+
+# 3. Foot terminal configuration.
+atomic_write "$theme_dir/foot.ini" <<EOF
+[main]
+font=JetBrainsMono Nerd Font:size=9
+pad=12x12
+
+[colors]
+background=$bg0
+foreground=$fg
+selection-background=$accent_hex
+selection-foreground=$accent_fg
+
+# TruDE $theme palette
+regular0=$ansi0
+regular1=$ansi1
+regular2=$ansi2
+regular3=$ansi3
+regular4=$ansi4
+regular5=$ansi5
+regular6=$ansi6
+regular7=$ansi7
+
+bright0=$ansi8
+bright1=$ansi9
+bright2=$ansi10
+bright3=$ansi11
+bright4=$ansi12
+bright5=$ansi13
+bright6=$ansi14
+bright7=$ansi15
+
+[cursor]
+style=beam
+beam-thickness=2px
+blink=no
+color=$accent_fg $accent_hex
+
+[url]
+launch=xdg-open \${url}
+
+[key-bindings]
+show-urls-launch=Control+Shift+o
+EOF
+link_generated "$theme_dir/foot.ini" "$config_home/foot/foot.ini"
+
+# 4. Mako notification daemon configuration.
+atomic_write "$theme_dir/mako.conf" <<EOF
+font=JetBrainsMono Nerd Font 10
+background-color=#${bg0}ff
+text-color=#${fg}ff
+border-color=#${accent_hex}ff
+progress-color=over #${accent_hex}ff
+width=420
+height=140
+outer-margin=4,0,0,0
+margin=0
+padding=12
+border-size=2
+border-radius=0
+icons=1
+max-icon-size=48
+max-visible=5
+max-history=99
+anchor=top-center
+layer=overlay
+default-timeout=8000
+
+[urgency=low]
+text-color=#${fg_muted}ff
+
+[urgency=critical]
+border-color=#${crit}ff
+default-timeout=0
+
+[mode=do-not-disturb]
+invisible=1
+EOF
+link_generated "$theme_dir/mako.conf" "$config_home/mako/config"
+
+# 5. Hyprlock configuration.
+atomic_write "$theme_dir/hyprlock.conf" <<EOF
+general {
+    hide_cursor = true
+    ignore_empty_input = true
+    fail_timeout = 2000
+}
+
+animations {
+    enabled = true
+    bezier = easeOut, 0.16, 1, 0.3, 1
+    bezier = linear, 0, 0, 1, 1
+
+    animation = fadeIn, 1, 2, easeOut
+    animation = fadeOut, 1, 1.5, easeOut
+    animation = inputFieldColors, 1, 1, easeOut
+    animation = inputFieldDots, 1, 1.2, linear
+}
+
+background {
+    monitor =
+    path = ~/.local/share/backgrounds/current-wallpaper
+    color = rgb($bg0)
+    blur_passes = 3
+    blur_size = 6
+    noise = 0.015
+    brightness = 0.65
+    contrast = 0.95
+    vibrancy = 0.20
+    vibrancy_darkness = 0.20
+}
+
+label {
+    monitor =
+    text = \$TIME
+    color = rgb($fg)
+    font_size = 86
+    font_family = JetBrainsMono Nerd Font Bold
+    shadow_passes = 3
+    shadow_size = 8
+    shadow_color = rgba(00000099)
+    shadow_boost = 1.2
+    position = 0, 185
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = cmd[update:60000] date '+%A, %d %B'
+    color = rgba(${fg}cc)
+    font_size = 15
+    font_family = JetBrainsMono Nerd Font Medium
+    shadow_passes = 2
+    shadow_size = 5
+    shadow_color = rgba(00000099)
+    position = 0, 102
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = <span foreground="##$accent_hex">󰌾</span> \$USER
+    color = rgb($fg)
+    font_size = 16
+    font_family = JetBrainsMono Nerd Font SemiBold
+    shadow_passes = 2
+    shadow_size = 5
+    shadow_color = rgba(00000099)
+    position = 0, 4
+    halign = center
+    valign = center
+}
+
+input-field {
+    monitor =
+    size = 364, 54
+    outline_thickness = 2
+    outer_color = rgb($accent_hex)
+    inner_color = rgba($hyprlock_input)
+    font_color = rgb($fg)
+    check_color = rgb($fg)
+    fail_color = rgb($crit)
+    capslock_color = rgb($warn)
+    bothlock_color = rgb($warn)
+    fade_on_empty = false
+    hide_input = false
+    swap_font_color = false
+    font_family = JetBrainsMono Nerd Font
+    placeholder_text = <span foreground="##$fg_muted">Enter password</span>
+    check_text = <span foreground="##$fg_muted">Checking...</span>
+    fail_text = <b>Incorrect password</b>
+    dots_size = 0.25
+    dots_spacing = 0.30
+    dots_center = true
+    dots_rounding = -1
+    rounding = 12
+    shadow_passes = 3
+    shadow_size = 12
+    shadow_color = rgba(00000088)
+    position = 0, -52
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = cmd[update:250] for f in /sys/class/leds/*capslock*/brightness; do if [ -r "\$f" ] && read -r v < "\$f" && [ "\$v" = 1 ]; then printf '󰘲 Caps Lock is on'; break; fi; done
+    color = rgb($warn)
+    font_size = 12
+    font_family = JetBrainsMono Nerd Font SemiBold
+    shadow_passes = 2
+    shadow_size = 4
+    shadow_color = rgba(000000aa)
+    position = 0, -104
+    halign = center
+    valign = center
+}
+EOF
+link_generated "$theme_dir/hyprlock.conf" "$config_home/hypr/hyprlock.conf"
+
+# 6. Qt6ct color palette.
+atomic_write "$theme_dir/qt6ct.conf" <<EOF
+[ColorScheme]
+active_colors=#ff$fg, #ff$raised, #ff$qt_light, #ff$qt_midlight, #ff$bg0, #ff$qt_mid, #ff$fg, #ffffffff, #ff$fg, #ff$bg0, #ff$bg0, #ff000000, #ff$accent_hex, #ff$accent_fg, #ff$accent_strong, #ff$accent_hex, #ff$bg1, #ff000000, #ff$bg1, #ff$fg, #ff$fg_muted, #ff$accent_hex
+disabled_colors=#ff$fg_muted, #ff$raised, #ff$qt_midlight, #ff$raised, #ff$bg0, #ff$qt_mid, #ff$fg_muted, #ffffffff, #ff$fg_muted, #ff$bg0, #ff$bg0, #ff000000, #ff$raised, #ff$fg_muted, #ff$accent_strong, #ff$accent_hex, #ff$bg1, #ff000000, #ff$bg1, #ff$fg_muted, #ff$qt_disabled_placeholder, #ff$accent_hex
+inactive_colors=#ff$fg, #ff$raised, #ff$qt_light, #ff$qt_midlight, #ff$bg0, #ff$qt_mid, #ff$fg, #ffffffff, #ff$fg, #ff$bg0, #ff$bg0, #ff000000, #ff$accent_hex, #ff$accent_fg, #ff$accent_strong, #ff$accent_hex, #ff$bg1, #ff000000, #ff$bg1, #ff$fg, #ff$fg_muted, #ff$accent_hex
+EOF
+link_generated "$theme_dir/qt6ct.conf" "$config_home/qt6ct/colors/TruDE.conf"
+
+# 7. btop theme.
+atomic_write "$theme_dir/btop.theme" <<EOF
+# TruDE $theme theme. The empty background uses the terminal color.
+theme[main_bg]=""
+theme[main_fg]="#$fg"
+theme[title]="#$fg"
+theme[hi_fg]="#$accent_hex"
+theme[selected_bg]="#$accent_hex"
+theme[selected_fg]="#$accent_fg"
+theme[inactive_fg]="#$fg_muted"
+theme[proc_misc]="#$accent_hex"
+theme[cpu_box]="#$border_box"
+theme[mem_box]="#$border_box"
+theme[net_box]="#$border_box"
+theme[proc_box]="#$border_box"
+theme[div_line]="#$bg3"
+theme[temp_start]="#$ansi4"
+theme[temp_mid]="#$accent_hex"
+theme[temp_end]="#$ansi1"
+theme[cpu_start]="#$ansi4"
+theme[cpu_mid]="#$accent_hex"
+theme[cpu_end]="#$ansi1"
+theme[free_start]="#$ansi2"
+theme[free_mid]="#$ansi2"
+theme[free_end]="#$ansi2"
+theme[cached_start]="#$ansi4"
+theme[cached_mid]="#$ansi4"
+theme[cached_end]="#$ansi4"
+theme[available_start]="#$accent_hex"
+theme[available_mid]="#$accent_hex"
+theme[available_end]="#$accent_hex"
+theme[used_start]="#$accent_hex"
+theme[used_mid]="#$accent_strong"
+theme[used_end]="#$ansi1"
+theme[download_start]="#$ansi4"
+theme[download_mid]="#$ansi4"
+theme[download_end]="#$ansi4"
+theme[upload_start]="#$ansi2"
+theme[upload_mid]="#$ansi2"
+theme[upload_end]="#$ansi2"
+EOF
+link_generated "$theme_dir/btop.theme" "$config_home/btop/themes/TruDE.theme"
+
+# 8. micro colorscheme.
+atomic_write "$theme_dir/micro.micro" <<EOF
+color-link default "#$fg,#$bg0"
+color-link comment "italic #$fg_muted,#$bg0"
+color-link constant "#$accent_hex,#$bg0"
+color-link constant.string "#$ansi2,#$bg0"
+color-link constant.string.url "underline #$ansi6,#$bg0"
+color-link constant.number "#$ansi5,#$bg0"
+color-link constant.bool "bold #$ansi5,#$bg0"
+color-link constant.specialChar "#$ansi1,#$bg0"
+color-link identifier "#$ansi4,#$bg0"
+color-link identifier.class "#$ansi4,#$bg0"
+color-link identifier.var "#$fg,#$bg0"
+color-link identifier.macro "#$accent_hex,#$bg0"
+color-link statement "bold #$accent_strong,#$bg0"
+color-link symbol "#$fg_muted,#$bg0"
+color-link symbol.operator "#$ansi6,#$bg0"
+color-link symbol.tag "#$ansi4,#$bg0"
+color-link preproc "#$accent_hex,#$bg0"
+color-link type "#$ansi6,#$bg0"
+color-link type.keyword "bold #$accent_hex,#$bg0"
+color-link special "#$accent_strong,#$bg0"
+color-link underlined "underline #$accent_hex,#$bg0"
+color-link error "bold #$accent_fg,#$accent_strong"
+color-link todo "bold #$accent_fg,#$accent_hex"
+color-link selection "#$accent_fg,#$accent_hex"
+color-link statusline "#$fg,#$raised"
+color-link statusline.inactive "#$fg_muted,#$raised"
+color-link statusline.suggestions "#$fg,#$raised"
+color-link tabbar "#$fg_muted,#$raised"
+color-link tabbar.active "bold #$accent_fg,#$accent_hex"
+color-link indent-char "#$bg3,#$bg0"
+color-link line-number "#$fg_muted,#$bg0"
+color-link current-line-number "bold #$accent_hex,#$raised"
+color-link gutter-info "#$accent_hex,#$bg0"
+color-link gutter-error "#$accent_strong,#$bg0"
+color-link gutter-warning "#$accent_hex,#$bg0"
+color-link diff-added "#$ansi2,#$bg0"
+color-link diff-modified "#$accent_strong,#$bg0"
+color-link diff-deleted "#$ansi1,#$bg0"
+color-link cursor-line "#$raised"
+color-link color-column "#$raised"
+color-link ignore "#$fg_muted,#$bg0"
+color-link scrollbar "#$accent_hex,#$raised"
+color-link divider "#$fg_muted,#$raised"
+color-link message "#$accent_hex,#$bg0"
+color-link error-message "bold #$accent_fg,#$accent_strong"
+color-link match-brace "bold #$accent_fg,#$accent_hex"
+color-link hlsearch "#$accent_fg,#$accent_strong"
+color-link tab-error "#$accent_fg,#$accent_strong"
+color-link trailingws "#$accent_fg,#$accent_strong"
+EOF
+link_generated "$theme_dir/micro.micro" "$config_home/micro/colorschemes/TruDE.micro"
+
+# 9. Superfile theme.
+atomic_write "$theme_dir/superfile.toml" <<EOF
+# TruDE $theme palette, shared by the file manager and chooser mode.
+code_syntax_highlight = "github-dark"
+full_screen_fg = "#$fg"
+full_screen_bg = "#$bg0"
+gradient_color = ["#$accent_hex", "#$accent_strong"]
+
+file_panel_fg = "#$fg"
+file_panel_bg = "#$bg0"
+file_panel_border = "#$bg3"
+file_panel_border_active = "#$accent_hex"
+file_panel_top_directory_icon = "#$accent_hex"
+file_panel_top_path = "#$fg"
+# Superfile renders selected filenames on the panel background, overriding this
+# selection background. Use accent text without a separate selection fill.
+file_panel_item_selected_fg = "#$accent_hex"
+file_panel_item_selected_bg = "#$bg0"
+
+footer_fg = "#$fg_muted"
+footer_bg = "#$bg0"
+footer_border = "#$bg3"
+footer_border_active = "#$accent_hex"
+
+sidebar_fg = "#$fg"
+sidebar_bg = "#$bg0"
+sidebar_title = "#$accent_hex"
+sidebar_border = "#$bg3"
+sidebar_border_active = "#$accent_hex"
+sidebar_item_selected_fg = "#$accent_hex"
+sidebar_item_selected_bg = "#$bg0"
+sidebar_divider = "#$bg3"
+
+modal_fg = "#$fg"
+modal_bg = "#$bg0"
+modal_border_active = "#$accent_strong"
+modal_cancel_fg = "#$fg"
+modal_cancel_bg = "#$bg0"
+modal_confirm_fg = "#$accent_fg"
+modal_confirm_bg = "#$accent_hex"
+help_menu_hotkey = "#$accent_hex"
+help_menu_title = "#$fg"
+
+cursor = "#$accent_strong"
+correct = "#$ansi2"
+error = "#$ansi1"
+hint = "#$fg_muted"
+cancel = "#$fg_muted"
+EOF
+link_generated "$theme_dir/superfile.toml" "$config_home/superfile/theme/TruDE.toml"
+
+# 10. GTK system dark/accent preference.
+if command -v gsettings >/dev/null 2>&1; then
+    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        gsettings set org.gnome.desktop.interface color-scheme prefer-dark >/dev/null 2>&1 || :
+        gsettings set org.gnome.desktop.interface accent-color "$gtk_accent" >/dev/null 2>&1 || :
+    else
+        dbus-run-session -- sh -c '
+            gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+            gsettings set org.gnome.desktop.interface accent-color "$1"
+        ' sh "$gtk_accent" >/dev/null 2>&1 || :
+    fi
+fi
+
+# 11. Live reload running services when requested.
+if [ "$reload" = true ]; then
+    if command -v makoctl >/dev/null 2>&1; then
+        makoctl reload >/dev/null 2>&1 || :
+    fi
+    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl --user try-restart TruDE-bar.service >/dev/null 2>&1 || :
+    fi
+fi

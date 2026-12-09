@@ -131,7 +131,7 @@ static void menu_paint(void){
         if(e&&e->separator){rect(c,8,y+rh/2,menu_width-16,1,bg3);continue;}
         int active=i==menu_selected&&(!e||e->enabled);
         if(active)rect(c,4,y,menu_width-8,rh,accent);
-        unsigned fg=active?bg0:(!e||e->enabled?fg_primary:fg_muted);
+        unsigned fg=active?accent_fg:(!e||e->enabled?fg_primary:fg_muted);
         int inset=e&&e->toggle?24:8;
         pango_layout_set_width(l,(menu_width-inset-(e&&e->submenu?24:8))*PANGO_SCALE);
         pango_layout_set_text(l,e?e->label:"Back",-1);color(c,fg);cairo_move_to(c,inset,y+3);pango_cairo_show_layout(c,l);

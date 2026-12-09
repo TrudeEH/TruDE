@@ -2,6 +2,6 @@
 Type=Application
 Name=Notifications
 Comment=Review and manage notification history
-Exec=footclient --app-id=notification-tui --title=Notifications --override=colors.regular0=000000 --window-size-chars=94x28 TruDE-notification-tui
+Exec=footclient --app-id=notification-tui --title=Notifications --window-size-chars=94x28 TruDE-notification-tui
 Terminal=false
 Categories=Utility;

@@ -1,31 +1,70 @@
 # shellcheck shell=sh
 # Shared terminal colors. Resolve this file through each command's real path so
 # both repository scripts and the installer's symlinks use the same palette.
-export NEWT_COLORS='root=white,black
+_trude_config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+_trude_theme_env=$_trude_config_home/TruDE/theme.env
+_trude_theme_tui_osc=$_trude_config_home/TruDE/theme-tui.osc
+
+THEME_NAME=oled
+THEME_BG0=000000
+THEME_RAISED=1f1f22
+THEME_BORDER=3a3a40
+THEME_BORDER_HYPR=ffffff26
+THEME_FG=f0f0f2
+THEME_FG_MUTED=8e8e96
+THEME_ACCENT=ffbe6f
+THEME_ACCENT_STRONG=ffa348
+THEME_ACCENT_LIGHT=true
+THEME_ACCENT_FG=000000
+THEME_CRIT=f26d6d
+THEME_BG0_RGB='0;0;0'
+THEME_RAISED_RGB='31;31;34'
+THEME_FG_RGB='240;240;242'
+THEME_FG_MUTED_RGB='142;142;150'
+THEME_ACCENT_RGB='255;190;111'
+THEME_ACCENT_STRONG_RGB='255;163;72'
+THEME_ACCENT_FG_RGB='0;0;0'
+THEME_CRIT_RGB='242;109;109'
+
+if [ -r "$_trude_theme_env" ]; then
+    # shellcheck disable=SC1090
+    . "$_trude_theme_env"
+fi
+
+if [ -t 1 ] && [ "${TERM:-}" != linux ] && [ -r "$_trude_theme_tui_osc" ]; then
+    cat "$_trude_theme_tui_osc"
+fi
+
+_trude_accent_text=black
+if [ "$THEME_ACCENT_LIGHT" = false ]; then
+    _trude_accent_text=white
+fi
+
+export NEWT_COLORS="root=white,black
 border=white,black
 window=white,black
 shadow=black,black
 title=yellow,black
-button=black,yellow
-actbutton=black,brown
+button=$_trude_accent_text,yellow
+actbutton=$_trude_accent_text,brown
 compactbutton=white,black
 checkbox=white,black
-actcheckbox=black,yellow
+actcheckbox=$_trude_accent_text,yellow
 entry=white,black
 label=white,black
 listbox=white,black
-actlistbox=black,yellow
+actlistbox=$_trude_accent_text,yellow
 sellistbox=white,black
-actsellistbox=black,yellow
+actsellistbox=$_trude_accent_text,yellow
 textbox=white,black
-acttextbox=black,yellow
+acttextbox=$_trude_accent_text,yellow
 emptyscale=white,black
-fullscale=black,yellow
+fullscale=$_trude_accent_text,yellow
 helpline=white,black
-roottext=white,black'
+roottext=white,black"
 
 tui_fzf() {
-    fzf --color='bg:#000000,bg+:#1f1f22,fg:#f0f0f2,fg+:#ffffff,hl:#ffbe6f,hl+:#ffa348,prompt:#ffbe6f,pointer:#ffbe6f,marker:#ffbe6f,border:#3a3a40,label:#8e8e96,info:#8e8e96,spinner:#ffbe6f,header:#8e8e96' "$@"
+    fzf --color="bg:#$THEME_BG0,bg+:#$THEME_RAISED,fg:#$THEME_FG,fg+:#ffffff,hl:#$THEME_ACCENT,hl+:#$THEME_ACCENT_STRONG,prompt:#$THEME_ACCENT,pointer:#$THEME_ACCENT,marker:#$THEME_ACCENT,border:#$THEME_BORDER,label:#$THEME_FG_MUTED,info:#$THEME_FG_MUTED,spinner:#$THEME_ACCENT,header:#$THEME_FG_MUTED" "$@"
 }
 
 # Input: routing source, identifier, name, display source, detail, icon (TSV).
@@ -37,11 +76,14 @@ tui_item_columns() {
     case $terminal_columns in
         ''|*[!0-9]*) terminal_columns=80 ;;
     esac
-    awk -F '\t' -v columns="$terminal_columns" -v detail_limit="${1:-0}" '
+    awk -F '\t' -v columns="$terminal_columns" -v detail_limit="${1:-0}" \
+        -v accent_rgb="$THEME_ACCENT_RGB" \
+        -v primary_rgb="$THEME_FG_RGB" \
+        -v muted_rgb="$THEME_FG_MUTED_RGB" '
         BEGIN {
-            accent = "\033[38;2;255;190;111m"
-            primary = "\033[38;2;240;240;242m"
-            muted = "\033[38;2;142;142;150m"
+            accent = "\033[38;2;" accent_rgb "m"
+            primary = "\033[38;2;" primary_rgb "m"
+            muted = "\033[38;2;" muted_rgb "m"
             reset = "\033[0m"
         }
         function shorten(value, width) {

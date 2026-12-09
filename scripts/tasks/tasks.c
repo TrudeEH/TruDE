@@ -13,10 +13,36 @@
 
 #define MAX 8192
 #define TEXT 4096
-#define BG "\033[48;2;0;0;0m\033[38;2;240;240;242m"
-#define RAISED "\033[48;2;31;31;34m\033[38;2;240;240;242m"
-#define ACCENT "\033[48;2;255;190;111m\033[38;2;0;0;0m"
-#define MUTED "\033[38;2;142;142;150m"
+static char BG[64] = "\033[48;2;0;0;0m\033[38;2;240;240;242m";
+static char RAISED[64] = "\033[48;2;31;31;34m\033[38;2;240;240;242m";
+static char ACCENT[64] = "\033[48;2;255;190;111m\033[38;2;0;0;0m";
+static char MUTED[32] = "\033[38;2;142;142;150m";
+static char BORDER_ACTIVE[32] = "\033[38;2;255;190;111m";
+static void load_theme(void) {
+    char path[1024]; const char *cfg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+    if (cfg && *cfg) snprintf(path, sizeof path, "%s/TruDE/theme.env", cfg);
+    else if (home && *home) snprintf(path, sizeof path, "%s/.config/TruDE/theme.env", home);
+    else return;
+    FILE *f = fopen(path, "r"); if (!f) return;
+    char bg0[24]="0;0;0", raised[24]="31;31;34", fg[24]="240;240;242", muted[24]="142;142;150", acc[24]="255;190;111", acc_fg[24]="0;0;0";
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        char *eq = strchr(line, '='); if (!eq) continue; *eq = 0; char *val = eq + 1;
+        val[strcspn(val, "\r\n")] = 0;
+        if (!strcmp(line, "THEME_BG0_RGB")) snprintf(bg0, sizeof bg0, "%s", val);
+        else if (!strcmp(line, "THEME_RAISED_RGB")) snprintf(raised, sizeof raised, "%s", val);
+        else if (!strcmp(line, "THEME_FG_RGB")) snprintf(fg, sizeof fg, "%s", val);
+        else if (!strcmp(line, "THEME_FG_MUTED_RGB")) snprintf(muted, sizeof muted, "%s", val);
+        else if (!strcmp(line, "THEME_ACCENT_RGB")) snprintf(acc, sizeof acc, "%s", val);
+        else if (!strcmp(line, "THEME_ACCENT_FG_RGB")) snprintf(acc_fg, sizeof acc_fg, "%s", val);
+    }
+    fclose(f);
+    snprintf(BG, sizeof BG, "\033[48;2;%sm\033[38;2;%sm", bg0, fg);
+    snprintf(RAISED, sizeof RAISED, "\033[48;2;%sm\033[38;2;%sm", raised, fg);
+    snprintf(ACCENT, sizeof ACCENT, "\033[48;2;%sm\033[38;2;%sm", acc, acc_fg);
+    snprintf(MUTED, sizeof MUTED, "\033[38;2;%sm", muted);
+    snprintf(BORDER_ACTIVE, sizeof BORDER_ACTIVE, "\033[38;2;%sm", acc);
+}
 typedef struct { char *id, *name; } Project;
 typedef struct { char *id, *project, *title, *description, *due, *labels, *date; int priority,done; } Task;
 /* Project and task strings point into the last decoded snapshot. */
@@ -47,7 +73,7 @@ static void text(const char *s,int width) {
 static void line(int y,int x,const char *s,int w,const char *color) { at(y,x); fputs(color,stdout); text(s,w); fputs(BG,stdout); }
 /* Frames share the Agent-style labeled border; active focus uses orange. */
 static void frame(int y,int x,int w,int h,const char *title,int active,int clear) {
-    const char *border=active?"\033[38;2;255;190;111m":MUTED;
+    const char *border=active?BORDER_ACTIVE:MUTED;
     if(w<4 || h<3)return;
     if(clear)for(int j=1;j<h-1;j++)line(y+j,x+1,"",w-2,BG);
     at(y,x);fputs(BG,stdout);fputs(border,stdout);fputs("┌",stdout);
@@ -151,7 +177,7 @@ static int refresh(void) {
 static void size(void) { struct winsize ws; if(!ioctl(0,TIOCGWINSZ,&ws) && ws.ws_row && ws.ws_col) {rows=ws.ws_row;cols=ws.ws_col;} }
 static int list_height(void) { return rows-11-(*status?1:0); }
 static void draw(void) {
-    size();printf(BG "\033[2J");
+    size();printf("%s\033[2J",BG);
     if(cols<70 || rows<22) {line(1,1,"Tasks needs a window at least 70 columns by 22 rows.",cols,BG);fflush(stdout);return;}
     int sidebar=24,h=list_height();
     char heading[TEXT];header(sync_busy && !strcmp(backend,"todoist"));
@@ -395,6 +421,7 @@ int main(int argc,char **argv) {
     if(tcgetattr(0,&original))return 1;
     struct termios raw=original;raw.c_lflag&=(tcflag_t)~(ICANON|ECHO|ISIG);raw.c_iflag&=(tcflag_t)~(IXON|ICRNL);raw.c_cc[VMIN]=0;raw.c_cc[VTIME]=0;
     if(tcsetattr(0,TCSAFLUSH,&raw))return 1;
+    load_theme();
     atexit(restore);signal(SIGTERM,stop);signal(SIGHUP,stop);signal(SIGINT,stop);signal(SIGPIPE,SIG_IGN);
     printf("\033[?1049h\033[?25l\033[?1000h\033[?1006h");size();
     if(!setup())choose_backend();else refresh();

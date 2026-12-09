@@ -26,22 +26,22 @@ launch_tui() {
 case $selection in
     'Network settings')
         launch_tui --app-id=nmtui --title='Network Settings' \
-            --override=colors.regular0=000000 --window-size-chars=82x24 \
+            --window-size-chars=82x24 \
             TruDE-network-tui
         ;;
     'Bluetooth settings')
         launch_tui --app-id=bluetooth-tui --title='Bluetooth' \
-            --override=colors.regular0=000000 --window-size-chars=82x26 \
+            --window-size-chars=82x26 \
             TruDE-bluetooth-tui
         ;;
     'USB devices')
         launch_tui --app-id=usb-tui --title='USB Devices' \
-            --override=colors.regular0=000000 --window-size-chars=92x26 \
+            --window-size-chars=92x26 \
             TruDE-usb-tui
         ;;
     'Notifications')
         launch_tui --app-id=notification-tui --title='Notifications' \
-            --override=colors.regular0=000000 --window-size-chars=94x28 \
+            --window-size-chars=94x28 \
             TruDE-notification-tui
         ;;
 esac

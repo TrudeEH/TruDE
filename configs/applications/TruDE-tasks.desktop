@@ -2,7 +2,7 @@
 Type=Application
 Name=Tasks
 Comment=Manage local tasks or Todoist projects
-Exec=footclient --app-id=tasks-tui --title=Tasks --override=colors.regular0=000000 --window-size-chars=110x34 tasks
+Exec=footclient --app-id=tasks-tui --title=Tasks --window-size-chars=110x34 tasks
 Terminal=false
 Categories=Office;Utility;
 Keywords=Todo;Tasks;Todoist;Projects;

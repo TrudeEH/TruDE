@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+# shellcheck source=scripts/lib/ui.sh
+. "$(dirname -- "$(readlink -f -- "$0")")/../lib/ui.sh"
+
 temporary_dir=$(mktemp -d "${TMPDIR:-/tmp}/TruDE-temperature.XXXXXX") || exit 1
 readings_file=$temporary_dir/readings
 old_stty=$(stty -g 2>/dev/null || :)
@@ -48,11 +51,11 @@ parse_temperatures() {
 }
 
 render() {
-    orange='\033[38;2;255;190;111m'
-    strong_orange='\033[38;2;255;163;72m'
-    white='\033[38;2;240;240;242m'
-    muted='\033[38;2;142;142;150m'
-    red='\033[38;2;242;109;109m'
+    orange="\033[38;2;${THEME_ACCENT_RGB}m"
+    strong_orange="\033[38;2;${THEME_ACCENT_STRONG_RGB}m"
+    white="\033[38;2;${THEME_FG_RGB}m"
+    muted="\033[38;2;${THEME_FG_MUTED_RGB}m"
+    red="\033[38;2;${THEME_CRIT_RGB}m"
     reset='\033[0m'
     divider='────────────────────────────────────────────────────────────────────────────────────────────────────'
 

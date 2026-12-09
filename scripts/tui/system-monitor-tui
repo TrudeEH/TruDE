@@ -22,4 +22,9 @@ if [ ! -f "$config_dir/btop.conf" ]; then
         > "$config_dir/btop.conf"
 fi
 
+theme_osc=${XDG_CONFIG_HOME:-"$HOME/.config"}/TruDE/theme.osc
+if [ -t 1 ] && [ "${TERM:-}" != linux ] && [ -r "$theme_osc" ]; then
+    cat "$theme_osc"
+fi
+
 XDG_CONFIG_HOME=$config_root exec btop

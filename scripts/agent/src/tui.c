@@ -2486,7 +2486,7 @@ static void draw_settings(UI *u) {
     draw_text(u, 3, u->h - 3, u->w - 6,
               "Save applies this section. Switching sections or views keeps edits until discarded.", MUTED, 0, 0);
 }
-static const char *styles[] = {
+static char styles[12][64] = {
     "\033[38;2;240;240;242m\033[48;2;0;0;0m", "\033[38;2;142;142;150m\033[48;2;0;0;0m",
     "\033[38;2;255;190;111m\033[48;2;0;0;0m", "\033[38;2;240;240;242m\033[48;2;31;31;34m",
     "\033[38;2;0;0;0m\033[48;2;255;190;111m", "\033[38;2;142;142;150m\033[48;2;0;0;0m",
@@ -2495,6 +2495,41 @@ static const char *styles[] = {
     "\033[38;2;242;109;109m\033[48;2;0;0;0m",
     "\033[38;2;255;190;111m\033[48;2;31;31;34m",
     "\033[38;2;142;142;150m\033[48;2;31;31;34m"};
+static void load_tui_theme(void) {
+    char path[1024]; const char *cfg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+    if (cfg && *cfg) snprintf(path, sizeof path, "%s/TruDE/theme.env", cfg);
+    else if (home && *home) snprintf(path, sizeof path, "%s/.config/TruDE/theme.env", home);
+    else return;
+    FILE *f = fopen(path, "r"); if (!f) return;
+    char bg0[24]="0;0;0", raised[24]="31;31;34", fg[24]="240;240;242", muted[24]="142;142;150";
+    char acc[24]="255;190;111", acc_s[24]="255;163;72", acc_fg[24]="0;0;0", crit[24]="242;109;109";
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        char *eq = strchr(line, '='); if (!eq) continue; *eq = 0; char *val = eq + 1;
+        val[strcspn(val, "\r\n")] = 0;
+        if (!strcmp(line, "THEME_BG0_RGB")) snprintf(bg0, sizeof bg0, "%s", val);
+        else if (!strcmp(line, "THEME_RAISED_RGB")) snprintf(raised, sizeof raised, "%s", val);
+        else if (!strcmp(line, "THEME_FG_RGB")) snprintf(fg, sizeof fg, "%s", val);
+        else if (!strcmp(line, "THEME_FG_MUTED_RGB")) snprintf(muted, sizeof muted, "%s", val);
+        else if (!strcmp(line, "THEME_ACCENT_RGB")) snprintf(acc, sizeof acc, "%s", val);
+        else if (!strcmp(line, "THEME_ACCENT_STRONG_RGB")) snprintf(acc_s, sizeof acc_s, "%s", val);
+        else if (!strcmp(line, "THEME_ACCENT_FG_RGB")) snprintf(acc_fg, sizeof acc_fg, "%s", val);
+        else if (!strcmp(line, "THEME_CRIT_RGB")) snprintf(crit, sizeof crit, "%s", val);
+    }
+    fclose(f);
+    snprintf(styles[0], sizeof styles[0], "\033[38;2;%sm\033[48;2;%sm", fg, bg0);
+    snprintf(styles[1], sizeof styles[1], "\033[38;2;%sm\033[48;2;%sm", muted, bg0);
+    snprintf(styles[2], sizeof styles[2], "\033[38;2;%sm\033[48;2;%sm", acc, bg0);
+    snprintf(styles[3], sizeof styles[3], "\033[38;2;%sm\033[48;2;%sm", fg, raised);
+    snprintf(styles[4], sizeof styles[4], "\033[38;2;%sm\033[48;2;%sm", acc_fg, acc);
+    snprintf(styles[5], sizeof styles[5], "\033[38;2;%sm\033[48;2;%sm", muted, bg0);
+    snprintf(styles[6], sizeof styles[6], "\033[38;2;%sm\033[48;2;%sm", acc, bg0);
+    snprintf(styles[7], sizeof styles[7], "\033[38;2;%sm\033[48;2;%sm", fg, raised);
+    snprintf(styles[8], sizeof styles[8], "\033[38;2;%sm\033[48;2;%sm", acc_fg, acc_s);
+    snprintf(styles[9], sizeof styles[9], "\033[38;2;%sm\033[48;2;%sm", crit, bg0);
+    snprintf(styles[10], sizeof styles[10], "\033[38;2;%sm\033[48;2;%sm", acc, raised);
+    snprintf(styles[11], sizeof styles[11], "\033[38;2;%sm\033[48;2;%sm", muted, raised);
+}
 static size_t active_estimate(J *chat) {
     J *a = ja(), *m = jg(chat, "messages");
     for (size_t i = (size_t)gn(chat, "compacted", 0); m && i < m->len; i++)
@@ -3479,6 +3514,7 @@ int tui(J *config) {
     const char *init =
         "\033[?1049h\033[?25l\033[?2004h\033[?1002h\033[?1006h\033[>1u\033[>4;2m\033[2J";
     writeall(1, init, strlen(init));
+    load_tui_theme();
     resize_ui(&u);
     start_job(&u, 4, "");
     double refresh = mono(), inputtime = mono();
@@ -3486,7 +3522,8 @@ int tui(J *config) {
         finish_job(&u);
         if (resized) {
             resized = 0;
-            resize_ui(&u);
+            load_tui_theme();
+    resize_ui(&u);
         }
         if (!pthread_mutex_trylock(&u.mutex)) {
             show_request(&u);

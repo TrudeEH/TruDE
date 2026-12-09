@@ -225,6 +225,7 @@ static int dnd(void) {
     }
     sd_bus_message_unref(m); return result;
 }
+static unsigned status_accent = 0xffbe6f;
 static void indicators(void) {
     const char *neticon = "󰤭"; char nettip[128] = "Offline";
     sd_bus_message *m = NULL;
@@ -289,7 +290,7 @@ static void indicators(void) {
     if (count > 99) count = 99;
     const char *nicon = dnd() ? (count ? "󱏨" : "󰂛") : "󰂚";
     char text[512], tip[512], ntip[64];
-    if (count) { snprintf(text, sizeof text, "%s %s <span foreground=\"#ffbe6f\">%s</span> %u", neticon, bticon, nicon, count);
+    if (count) { snprintf(text, sizeof text, "%s %s <span foreground=\"#%06x\">%s</span> %u", neticon, bticon, status_accent, nicon, count);
         snprintf(ntip, sizeof ntip, "Notifications: %u", count);
     } else { snprintf(text, sizeof text, "%s %s %s 0", neticon, bticon, nicon); strcpy(ntip, "Notifications: none"); }
     snprintf(tip, sizeof tip, "%s\n%s\n%s", nettip, bttip, ntip);

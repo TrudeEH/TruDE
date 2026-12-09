@@ -1,12 +1,10 @@
 -- TruDE desktop configuration. User overrides live in settings.local.lua.
--- Pure-black OLED dark palette, shared with the terminal and desktop tools.
-local adwaita = {
-    accent        = "ffbe6f",
-    accent_strong = "ffa348",
-    border        = "ffffff26",
-}
-
+-- Active theme colors default to the pure-black OLED palette and can be
+-- overridden by settings.local.lua from Appearance settings.
 TruDESettings = {
+    accent             = "ffbe6f",
+    accentStrong       = "ffa348",
+    inactiveBorder     = "ffffff26",
     terminal           = "footclient",
     fileManager        = "footclient --app-id=superfile --title=Files TruDE-file-manager-tui",
     launcher           = "TruDE-app-launcher-toggle",
@@ -110,9 +108,8 @@ hl.config({
         border_size = TruDESettings.borderSize,
 
         col = {
-            -- Adwaita dark palette with the light-orange orange_1 accent.
-            active_border   = { colors = {"rgb(" .. adwaita.accent .. ")", "rgb(" .. adwaita.accent_strong .. ")"}, angle = 45 },
-            inactive_border = "rgba(" .. adwaita.border .. ")",
+            active_border   = { colors = {"rgb(" .. TruDESettings.accent .. ")", "rgb(" .. TruDESettings.accentStrong .. ")"}, angle = 45 },
+            inactive_border = "rgba(" .. TruDESettings.inactiveBorder .. ")",
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
@@ -236,14 +233,14 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 -- Keybindings, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
-hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("footclient --app-id=shortcuts-tui --title='Hyprland Shortcuts' --override=colors.regular0=000000 --window-size-chars=94x28 TruDE-shortcuts-tui"), {
+hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("footclient --app-id=shortcuts-tui --title='Hyprland Shortcuts' --window-size-chars=94x28 TruDE-shortcuts-tui"), {
     description = "Show Hyprland shortcuts",
 })
-hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("footclient --app-id=settings-tui --title=Settings --override=colors.regular0=000000 --window-size-chars=108x30 TruDE-settings-tui"), {
+hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("footclient --app-id=settings-tui --title=Settings --window-size-chars=108x30 TruDE-settings-tui"), {
     description = "Open settings",
 })
 hl.bind(mainMod .. " + C", hl.dsp.window.close(), { description = "Close window" })
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("footclient --app-id=power-menu-tui --title='Power' --override=colors.regular0=000000 --window-size-chars=88x23 TruDE-power-menu-tui"), { description = "Open power menu" })
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("footclient --app-id=power-menu-tui --title='Power' --window-size-chars=88x23 TruDE-power-menu-tui"), { description = "Open power menu" })
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), { description = "Open file manager" })
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(lock), { description = "Lock screen" })
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("TruDE-dictation"), { description = "Toggle voice dictation" })
