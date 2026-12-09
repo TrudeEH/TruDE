@@ -1,13 +1,22 @@
 #!/bin/sh
 set -eu
 
+repo_dir=$(CDPATH='' cd -- "$(dirname -- "$(readlink -f -- "$0")")/../.." && pwd)
+lock_dir=$repo_dir/scripts/lock
+lock_bin=$lock_dir/bin/lock
+
 locked() {
     hyprctl -j locked | jq -e '.locked == true' >/dev/null
 }
 
 locked && exit 0
+
+if [ ! -x "$lock_bin" ] || [ "$lock_dir/lock.c" -nt "$lock_bin" ] || [ "$lock_dir/build.sh" -nt "$lock_bin" ]; then
+    "$lock_dir/build.sh"
+fi
+
 # A separate session lets the lock survive closing the power menu's terminal.
-setsid -f hyprlock --grace 0 --config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf" </dev/null
+setsid -f "$lock_bin" </dev/null
 # swayidle holds its logind sleep-delay inhibitor while this command runs.
 attempts=0
 while [ "$attempts" -lt 100 ]; do

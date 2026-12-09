@@ -112,7 +112,6 @@ if [ "$theme" = dark ]; then
     border_visible=77767b
     border_box=aaaaaa
     border_hypr=ffffff1a
-    hyprlock_input=38383ccc
     fg=ffffff
     fg_muted=aaaaaa
     fg_hover=bfbfc0
@@ -155,7 +154,6 @@ else
     border_visible=48484f
     border_box=5c5c64
     border_hypr=ffffff26
-    hyprlock_input=141416d9
     fg=f0f0f2
     fg_muted=8e8e96
     fg_hover=b0b0b8
@@ -455,129 +453,7 @@ invisible=1
 EOF
 link_generated "$theme_dir/mako.conf" "$config_home/mako/config"
 
-# 5. Hyprlock configuration.
-atomic_write "$theme_dir/hyprlock.conf" <<EOF
-general {
-    hide_cursor = true
-    ignore_empty_input = true
-    fail_timeout = 2000
-}
-
-animations {
-    enabled = true
-    bezier = easeOut, 0.16, 1, 0.3, 1
-    bezier = linear, 0, 0, 1, 1
-
-    animation = fadeIn, 1, 2, easeOut
-    animation = fadeOut, 1, 1.5, easeOut
-    animation = inputFieldColors, 1, 1, easeOut
-    animation = inputFieldDots, 1, 1.2, linear
-}
-
-background {
-    monitor =
-    path = ~/.local/share/backgrounds/current-wallpaper
-    color = rgb($bg0)
-    blur_passes = 3
-    blur_size = 6
-    noise = 0.015
-    brightness = 0.65
-    contrast = 0.95
-    vibrancy = 0.20
-    vibrancy_darkness = 0.20
-}
-
-label {
-    monitor =
-    text = \$TIME
-    color = rgb($fg)
-    font_size = 86
-    font_family = JetBrainsMono Nerd Font Bold
-    shadow_passes = 3
-    shadow_size = 8
-    shadow_color = rgba(00000099)
-    shadow_boost = 1.2
-    position = 0, 185
-    halign = center
-    valign = center
-}
-
-label {
-    monitor =
-    text = cmd[update:60000] date '+%A, %d %B'
-    color = rgba(${fg}cc)
-    font_size = 15
-    font_family = JetBrainsMono Nerd Font Medium
-    shadow_passes = 2
-    shadow_size = 5
-    shadow_color = rgba(00000099)
-    position = 0, 102
-    halign = center
-    valign = center
-}
-
-label {
-    monitor =
-    text = <span foreground="##$accent_hex">󰌾</span> \$USER
-    color = rgb($fg)
-    font_size = 16
-    font_family = JetBrainsMono Nerd Font SemiBold
-    shadow_passes = 2
-    shadow_size = 5
-    shadow_color = rgba(00000099)
-    position = 0, 4
-    halign = center
-    valign = center
-}
-
-input-field {
-    monitor =
-    size = 364, 54
-    outline_thickness = 2
-    outer_color = rgb($accent_hex)
-    inner_color = rgba($hyprlock_input)
-    font_color = rgb($fg)
-    check_color = rgb($fg)
-    fail_color = rgb($crit)
-    capslock_color = rgb($warn)
-    bothlock_color = rgb($warn)
-    fade_on_empty = false
-    hide_input = false
-    swap_font_color = false
-    font_family = JetBrainsMono Nerd Font
-    placeholder_text = <span foreground="##$fg_muted">Enter password</span>
-    check_text = <span foreground="##$fg_muted">Checking...</span>
-    fail_text = <b>Incorrect password</b>
-    dots_size = 0.25
-    dots_spacing = 0.30
-    dots_center = true
-    dots_rounding = -1
-    rounding = 12
-    shadow_passes = 3
-    shadow_size = 12
-    shadow_color = rgba(00000088)
-    position = 0, -52
-    halign = center
-    valign = center
-}
-
-label {
-    monitor =
-    text = cmd[update:250] for f in /sys/class/leds/*capslock*/brightness; do if [ -r "\$f" ] && read -r v < "\$f" && [ "\$v" = 1 ]; then printf '󰘲 Caps Lock is on'; break; fi; done
-    color = rgb($warn)
-    font_size = 12
-    font_family = JetBrainsMono Nerd Font SemiBold
-    shadow_passes = 2
-    shadow_size = 4
-    shadow_color = rgba(000000aa)
-    position = 0, -104
-    halign = center
-    valign = center
-}
-EOF
-link_generated "$theme_dir/hyprlock.conf" "$config_home/hypr/hyprlock.conf"
-
-# 6. Qt6ct color palette.
+# 5. Qt6ct color palette.
 atomic_write "$theme_dir/qt6ct.conf" <<EOF
 [ColorScheme]
 active_colors=#ff$fg, #ff$raised, #ff$qt_light, #ff$qt_midlight, #ff$bg0, #ff$qt_mid, #ff$fg, #ffffffff, #ff$fg, #ff$bg0, #ff$bg0, #ff000000, #ff$accent_hex, #ff$accent_fg, #ff$accent_strong, #ff$accent_hex, #ff$bg1, #ff000000, #ff$bg1, #ff$fg, #ff$fg_muted, #ff$accent_hex
@@ -586,7 +462,7 @@ inactive_colors=#ff$fg, #ff$raised, #ff$qt_light, #ff$qt_midlight, #ff$bg0, #ff$
 EOF
 link_generated "$theme_dir/qt6ct.conf" "$config_home/qt6ct/colors/TruDE.conf"
 
-# 7. btop theme.
+# 6. btop theme.
 atomic_write "$theme_dir/btop.theme" <<EOF
 # TruDE $theme theme. The empty background uses the terminal color.
 theme[main_bg]=""
@@ -629,7 +505,7 @@ theme[upload_end]="#$ansi2"
 EOF
 link_generated "$theme_dir/btop.theme" "$config_home/btop/themes/TruDE.theme"
 
-# 8. micro colorscheme.
+# 7. micro colorscheme.
 atomic_write "$theme_dir/micro.micro" <<EOF
 color-link default "#$fg,#$bg0"
 color-link comment "italic #$fg_muted,#$bg0"
@@ -683,7 +559,7 @@ color-link trailingws "#$accent_fg,#$accent_strong"
 EOF
 link_generated "$theme_dir/micro.micro" "$config_home/micro/colorschemes/TruDE.micro"
 
-# 9. Superfile theme.
+# 8. Superfile theme.
 atomic_write "$theme_dir/superfile.toml" <<EOF
 # TruDE $theme palette, shared by the file manager and chooser mode.
 code_syntax_highlight = "github-dark"
@@ -734,7 +610,7 @@ cancel = "#$fg_muted"
 EOF
 link_generated "$theme_dir/superfile.toml" "$config_home/superfile/theme/TruDE.toml"
 
-# 10. GTK system dark/accent preference.
+# 9. GTK system dark/accent preference.
 if command -v gsettings >/dev/null 2>&1; then
     if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
         gsettings set org.gnome.desktop.interface color-scheme prefer-dark >/dev/null 2>&1 || :
@@ -747,7 +623,7 @@ if command -v gsettings >/dev/null 2>&1; then
     fi
 fi
 
-# 11. Live reload running services when requested.
+# 10. Live reload running services when requested.
 if [ "$reload" = true ]; then
     if command -v makoctl >/dev/null 2>&1; then
         makoctl reload >/dev/null 2>&1 || :

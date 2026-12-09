@@ -58,7 +58,7 @@ local menu        = TruDESettings.launcher
 local function shellQuote(value)
     return "'" .. value:gsub("'", "'\\''") .. "'"
 end
-local lock        = "hyprlock --config " .. shellQuote(configHome .. "/hypr/hyprlock.conf")
+local lock        = shellQuote(os.getenv("HOME") .. "/.local/bin/TruDE-lock-session")
 local screenshot  = os.getenv("HOME") .. "/.local/bin/TruDE-screenshot"
 local wallpaper   = TruDESettings.wallpaper
 

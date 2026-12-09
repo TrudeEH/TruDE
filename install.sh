@@ -160,9 +160,9 @@ install_packages() {
     # that must match their versions in the same transaction (APT 3 / Debian 13).
     sudo apt-get install -y --allow-downgrades --solver 3.0 --no-strict-pinning \
         "hyprland/$backports_suite" "hyprland-guiutils/$backports_suite" \
-        swayidle "hyprlock/$backports_suite" \
+        swayidle \
         "uwsm/$backports_suite" "xdg-desktop-portal-hyprland/$backports_suite" \
-        build-essential pkg-config libwayland-dev wayland-protocols libcairo2-dev libpango1.0-dev librsvg2-dev libpulse-dev libsystemd-dev libpipewire-0.3-dev libjson-c-dev libcurl4-openssl-dev libssl-dev atool bat ca-certificates curl fdisk foot micro imv cmus lazygit ncdu p7zip-full \
+        build-essential pkg-config libwayland-dev wayland-protocols libxkbcommon-dev libpam0g-dev libcairo2-dev libpango1.0-dev librsvg2-dev libpulse-dev libsystemd-dev libpipewire-0.3-dev libjson-c-dev libcurl4-openssl-dev libssl-dev atool bat ca-certificates curl fdisk foot micro imv cmus lazygit ncdu p7zip-full \
         xz-utils less libglib2.0-bin gsettings-desktop-schemas adwaita-icon-theme pkexec \
         unattended-upgrades flatpak fwupd gnome-keyring pipewire-audio wireplumber network-manager avahi-daemon \
         greetd tuigreet libpam-systemd libpam-gnome-keyring dbus-daemon brightnessctl \
@@ -309,6 +309,23 @@ configure_security_updates() {
             /etc/apt/apt.conf.d/99TruDE-auto-upgrades
         sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
     fi
+}
+
+configure_lock() {
+    sudo install -D -m 0644 "$repo_dir/configs/pam/trude-lock" /etc/pam.d/trude-lock
+
+    # Migration: remove obsolete hyprlock package and generated config.
+    if [ "$(dpkg-query -W -f='${Status}' hyprlock 2>/dev/null || :)" = 'install ok installed' ]; then
+        sudo apt-get remove --purge -y hyprlock </dev/tty
+    fi
+    if [ -L "$config_dir/hypr/hyprlock.conf" ]; then
+        case $(readlink -f "$config_dir/hypr/hyprlock.conf" 2>/dev/null || :) in
+            "$config_dir/TruDE/theme/hyprlock.conf"|"$repo_dir/configs/hypr/hyprlock.conf")
+                rm -f -- "$config_dir/hypr/hyprlock.conf"
+                ;;
+        esac
+    fi
+    rm -f -- "$config_dir/TruDE/theme/hyprlock.conf"
 }
 
 configure_hardware_services() {
@@ -475,6 +492,9 @@ main() {
     ui_step "Building native bar"
     "$repo_dir/scripts/bar/build.sh"
 
+    ui_step "Building native lock screen"
+    "$repo_dir/scripts/lock/build.sh"
+
     ui_step "Building wallpaper accent helper"
     "$repo_dir/scripts/lib/build-wallpaper-accent.sh"
 
@@ -494,6 +514,7 @@ main() {
 
     ui_step "Setting up the desktop session and user configuration"
     link_configs
+    configure_lock
     ui_step "Setting up the greetd login screen"
     configure_greetd
     xdg-mime default TruDE-file-manager.desktop inode/directory

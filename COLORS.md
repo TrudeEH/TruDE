@@ -1,7 +1,7 @@
 # Color Palette
 
 TruDE uses a pure-black OLED dark palette with a light-orange accent. The
-canonical colors are shared by the native bar, Foot, Hyprland, Hyprlock, Mako,
+canonical colors are shared by the native bar, native lock screen, Foot, Hyprland, Mako,
 greetd, Qt, btop, micro, superfile, and the terminal UI tools. GTK apps use the
 system dark and orange accent preference; Qt apps use the exact custom palette
 from this specification.
@@ -70,9 +70,9 @@ The Foot selection and cursor use `#ffbe6f` with `#000000` foreground text.
   and the ANSI palette above in `configs/foot/foot.ini`.
 - **Hyprland:** Uses an active border gradient from `#ffbe6f` to `#ffa348` and a
   `#ffffff26` inactive border in `configs/hypr/hyprland.lua`.
-- **Hyprlock:** Uses the pure-black fallback background, translucent `#141416`
-  input fill, primary and muted text, and accent outline in
-  `configs/hypr/hyprlock.conf`.
+- **Native lock screen:** Reads `~/.config/TruDE/theme.env` with pure-black
+  `#000000` background, `#141416` input fill, primary and muted text, and
+  accent/warning/critical outlines in `scripts/lock/lock.c`.
 - **GTK:** Uses the system `orange` accent preference for GTK apps that support
   system accent colors, set by `install.sh`.
 - **Qt:** Uses the pure-black OLED palette with exact `#ffbe6f` accent and
