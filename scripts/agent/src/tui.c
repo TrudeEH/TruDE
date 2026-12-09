@@ -2507,6 +2507,8 @@ static void load_tui_theme(void) {
     while (fgets(line, sizeof line, f)) {
         char *eq = strchr(line, '='); if (!eq) continue; *eq = 0; char *val = eq + 1;
         val[strcspn(val, "\r\n")] = 0;
+        size_t len = strlen(val);
+        if (len >= 2 && (val[0] == '\'' || val[0] == '"') && val[len - 1] == val[0]) { val[len - 1] = 0; val++; }
         if (!strcmp(line, "THEME_BG0_RGB")) snprintf(bg0, sizeof bg0, "%s", val);
         else if (!strcmp(line, "THEME_RAISED_RGB")) snprintf(raised, sizeof raised, "%s", val);
         else if (!strcmp(line, "THEME_FG_RGB")) snprintf(fg, sizeof fg, "%s", val);

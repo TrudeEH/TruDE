@@ -345,14 +345,14 @@ THEME_CRIT=$crit
 THEME_OK=$ok
 THEME_INFO=$info
 THEME_GTK_ACCENT=$gtk_accent
-THEME_BG0_RGB=$bg0_rgb
-THEME_RAISED_RGB=$raised_rgb
-THEME_FG_RGB=$fg_rgb
-THEME_FG_MUTED_RGB=$fg_muted_rgb
-THEME_ACCENT_RGB=$accent_rgb
-THEME_ACCENT_STRONG_RGB=$accent_strong_rgb
-THEME_ACCENT_FG_RGB=$accent_fg_rgb
-THEME_CRIT_RGB=$crit_rgb
+THEME_BG0_RGB='$bg0_rgb'
+THEME_RAISED_RGB='$raised_rgb'
+THEME_FG_RGB='$fg_rgb'
+THEME_FG_MUTED_RGB='$fg_muted_rgb'
+THEME_ACCENT_RGB='$accent_rgb'
+THEME_ACCENT_STRONG_RGB='$accent_strong_rgb'
+THEME_ACCENT_FG_RGB='$accent_fg_rgb'
+THEME_CRIT_RGB='$crit_rgb'
 EOF
 
 # 2. Pre-rendered OSC sequences for normal terminals and whiptail/newt TUIs.

@@ -645,7 +645,9 @@ static void load_theme(void) {
     char line[256];
     while(fgets(line,sizeof line,f)){
         char *eq=strchr(line,'=');if(!eq)continue;*eq=0;char *val=eq+1;
-        val[strcspn(val,"\r\n")]=0;if(*val=='#')val++;
+        val[strcspn(val,"\r\n")]=0;
+        size_t len=strlen(val);if(len>=2&&(val[0]=='\''||val[0]=='"')&&val[len-1]==val[0]){val[len-1]=0;val++;}
+        if(*val=='#')val++;
         char *end=NULL;unsigned long rgb=strtoul(val,&end,16);
         if(!end||*end||strlen(val)!=6)continue;
         unsigned u=(unsigned)rgb;
