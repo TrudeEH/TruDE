@@ -61,7 +61,7 @@ static void close_tray_menu(void);
 static void adjust_volume(int steps);
 static int tray_hover = -1;
 static int tray_count;
-static double workspace_x = 85;
+static double workspace_x = 3, tray_x = 187;
 static volatile sig_atomic_t refresh_requested;
 static void refresh_status(int sig) { (void)sig; refresh_requested=1; }
 static const unsigned bg0=0x222226, bg1=0x28282c, bg2=0x2e2e32, bg3=0x38383c, accent=0xffbe6f;
@@ -184,11 +184,21 @@ static void render(void) {
     text(c,items[LAUNCH].text,center-21,3,42,20,hover==LAUNCH?0x595953:bg0);
     rect(c,items[MENU].x-12,3,12,27,bg3);
     wedge(c,items[MENU].x-12,-1,bg0);
-    /* Workspaces remain separate from the independently centered launcher. */
-    double wx=workspace_x=25+tray_count*24+12;wedge(c,wx-12,-1,bg1);rect(c,wx,3,160,27,bg1);
+    /* Workspaces anchor to the left edge, followed by system tray applets. */
+    double wx=workspace_x=3;unsigned ws_bg=tray_count?bg2:bg1;
+    rect(c,wx,3,160,27,ws_bg);
     for(int i=1;i<=5;i++)text(c,active_workspace==i||visible[i]?"":"",wx+(i-1)*32,3,32,active_workspace==i||visible[i]?18:12,workspace_hover==i?0xffa348:active_workspace==i?accent:visible[i]?0xffffff:occupied[i]?accent:0xffffff);
-    wedge(c,wx+160,1,bg1);
-    draw_tray(c);
+    if(tray_count){
+        double tx=wx+160+12, tw=tray_count*24+18;
+        rect(c,wx+160,3,12,27,bg1);
+        wedge(c,wx+160,1,ws_bg);
+        rect(c,tx,3,tw,27,bg1);
+        wedge(c,tx+tw,1,bg1);
+        tray_x=tx+12;
+        draw_tray(c);
+    }else{
+        wedge(c,wx+160,1,ws_bg);
+    }
     cairo_destroy(c);cairo_surface_flush(cs);cairo_surface_destroy(cs);
     wl_surface_set_buffer_scale(surface,scale);wl_surface_attach(surface,b->object,0,0);wl_surface_damage_buffer(surface,0,0,b->w,b->h);frame_callback=wl_surface_frame(surface);wl_callback_add_listener(frame_callback,&frame_listener,NULL);frame_pending=1;wl_surface_commit(surface);
     b->busy=1;redraw=0;frames++;
@@ -227,7 +237,7 @@ static void workspaces(void) {
         json_object_put(a);}redraw=1;
 }
 static void spawn(const char *command) {if(!command)return;pid_t pid=fork();if(pid==0){setsid();execl("/bin/sh","sh","-c",command,(char*)NULL);_exit(127);}}
-static void hover_at(double x){tray_hover=x>=17&&x<17+tray_count*24?(int)(x-17)/24:-1;int h=-1;for(int i=0;i<ITEM_COUNT;i++)if(!(i>=VOLUME&&i<=POWER&&items[i].x<items[INDICATORS].x+items[INDICATORS].w+24)&&x>=items[i].x-((i==LAUNCH||i<=CPU||(i>=VOLUME&&i<=POWER))?12:0)&&x<items[i].x+items[i].w+((i==LAUNCH||(i>=CLOCK&&i<=INDICATORS))?12:0)){h=i;break;}int ws=x>=workspace_x&&x<workspace_x+160?1+(int)(x-workspace_x)/32:0;if(h!=hover||ws!=workspace_hover){hide_tooltip();hover_deadline=monotonic_ms()+250;hover=h;workspace_hover=ws;redraw=1;}}
+static void hover_at(double x){tray_hover=x>=tray_x&&x<tray_x+tray_count*24?(int)(x-tray_x)/24:-1;int h=-1;for(int i=0;i<ITEM_COUNT;i++)if(!(i>=VOLUME&&i<=POWER&&items[i].x<items[INDICATORS].x+items[INDICATORS].w+24)&&x>=items[i].x-((i==LAUNCH||i<=CPU||(i>=VOLUME&&i<=POWER))?12:0)&&x<items[i].x+items[i].w+((i==LAUNCH||(i>=CLOCK&&i<=INDICATORS))?12:0)){h=i;break;}int ws=x>=workspace_x&&x<workspace_x+160?1+(int)(x-workspace_x)/32:0;if(h!=hover||ws!=workspace_hover){hide_tooltip();hover_deadline=monotonic_ms()+250;hover=h;workspace_hover=ws;redraw=1;}}
 static void pointer_enter(void*d,struct wl_pointer*p,uint32_t serial,struct wl_surface*s,wl_fixed_t x,wl_fixed_t y){
     (void)d;(void)s;(void)y;
     if(hand_cursor){
@@ -591,7 +601,7 @@ static void init_tray(void){if(!session_bus)return;sd_bus_add_object_vtable(sess
     sd_bus_emit_signal(session_bus,"/StatusNotifierWatcher","org.kde.StatusNotifierWatcher","StatusNotifierHostRegistered","");
     tray_discover();
 }
-static void draw_tray(cairo_t*c){for(int i=0;i<tray_count;i++){double x=17+i*24;
+static void draw_tray(cairo_t*c){for(int i=0;i<tray_count;i++){double x=tray_x+i*24;
     if(tray_items[i].icon){cairo_save(c);cairo_translate(c,x,7);cairo_scale(c,18./cairo_image_surface_get_width(tray_items[i].icon),18./cairo_image_surface_get_height(tray_items[i].icon));cairo_set_source_surface(c,tray_items[i].icon,0,0);cairo_paint(c);cairo_restore(c);}
     else text(c,"•",x,3,18,12,0xaaaaaa);
 }}

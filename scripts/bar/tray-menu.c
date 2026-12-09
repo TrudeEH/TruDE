@@ -185,7 +185,7 @@ static void open_tray_menu(struct tray_item *t,uint32_t serial){
     xdg_surface_add_listener(menu_xdg,&menu_surface_listener,NULL);
     struct xdg_positioner *pos=xdg_wm_base_create_positioner(wm_base);
     xdg_positioner_set_size(pos,menu_width,menu_height);
-    xdg_positioner_set_anchor_rect(pos,17+tray_hover*24,0,24,height);
+    xdg_positioner_set_anchor_rect(pos,(int)tray_x+tray_hover*24,0,24,height);
     xdg_positioner_set_anchor(pos,bottom?XDG_POSITIONER_ANCHOR_TOP_LEFT:XDG_POSITIONER_ANCHOR_BOTTOM_LEFT);
     xdg_positioner_set_gravity(pos,bottom?XDG_POSITIONER_GRAVITY_TOP_RIGHT:XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
     xdg_positioner_set_constraint_adjustment(pos,XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X|XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y);
