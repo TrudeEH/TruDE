@@ -11,4 +11,10 @@ current_wallpaper=$background_dir/current-wallpaper
 
 mkdir -p "$background_dir"
 ln -sfn -- "$wallpaper" "$current_wallpaper"
+
+apply_theme=$(dirname -- "$(readlink -f -- "$0")")/../lib/apply-theme
+if [ -x "$apply_theme" ]; then
+    "$apply_theme" --if-changed --wallpaper "$wallpaper" >/dev/null 2>&1 || :
+fi
+
 exec swaybg -i "$current_wallpaper" -m fill

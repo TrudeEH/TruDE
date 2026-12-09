@@ -108,7 +108,7 @@ load_preferences() {
             },
             appearance: {
                 theme: "oled",
-                accent: "#ffbe6f",
+                accent: "auto",
                 wallpaper: $wallpaper,
                 animations: true,
                 blur: true,
@@ -308,7 +308,13 @@ apply_waybar() {
 save_preferences() {
     preference_scope=$1
     save_preferences_json || return 1
+    apply_auto_theme=false
     if [ "$preference_scope" = theme ]; then
+        apply_auto_theme=true
+    elif [ "$preference_scope" = wallpaper ] && [ "$(preference '.appearance.accent')" = auto ]; then
+        apply_auto_theme=true
+    fi
+    if [ "$apply_auto_theme" = true ]; then
         if ! output=$("$apply_theme_cmd" 2>&1); then
             message "Settings were saved, but the theme could not be applied:\n\n$output"
             return 1
@@ -327,7 +333,12 @@ save_preferences() {
                 return 1
             fi
             ;;
-        wallpaper) apply_wallpaper ;;
+        wallpaper)
+            apply_wallpaper
+            if [ "$apply_auto_theme" = true ]; then
+                hyprctl reload >/dev/null 2>&1 || :
+            fi
+            ;;
         waybar) apply_waybar ;;
         json) ;;
     esac
@@ -790,6 +801,7 @@ theme_label() {
 accent_label() {
     accent_normalized=$(printf '%s' "$1" | tr 'A-F' 'a-f')
     case $accent_normalized in
+        auto) printf 'Auto (#%s)' "${THEME_ACCENT:-ffbe6f}" ;;
         '#ffbe6f') printf 'Orange (#ffbe6f)' ;;
         '#f26d6d') printf 'Red (#f26d6d)' ;;
         '#6ec97f') printf 'Green (#6ec97f)' ;;
@@ -814,8 +826,9 @@ choose_theme() {
 
 choose_accent() {
     current_accent=$(preference '.appearance.accent')
-    choice=$(dialog --menu "󰏘 Accent color" 21 74 11 \
-        "󰏘 orange" "Orange (#ffbe6f) — Default" \
+    choice=$(dialog --menu "󰏘 Accent color" 22 74 12 \
+        "󰁨 auto" "Auto (from wallpaper) — Default" \
+        "󰏘 orange" "Orange (#ffbe6f)" \
         "󰏘 red" "Red (#f26d6d)" \
         "󰏘 green" "Green (#6ec97f)" \
         "󰏘 blue" "Blue (#6ea0f5)" \
@@ -827,6 +840,7 @@ choose_accent() {
         "󰌆 custom" "Custom hex color (#RRGGBB)" \
         3>&1 1>&2 2>&3) || return
     case ${choice#* } in
+        auto) new_accent=auto ;;
         orange) new_accent='#ffbe6f' ;;
         red) new_accent='#f26d6d' ;;
         green) new_accent='#6ec97f' ;;
@@ -837,8 +851,12 @@ choose_accent() {
         pink) new_accent='#f48fb1' ;;
         slate) new_accent='#c0c4cc' ;;
         custom)
+            prefill=$current_accent
+            if [ "$prefill" = auto ]; then
+                prefill="#${THEME_ACCENT:-ffbe6f}"
+            fi
             value=$(dialog --inputbox "󰏘 Enter a 6-digit hex color (for example: #6ea0f5)" \
-                10 70 "$current_accent" 3>&1 1>&2 2>&3) || return
+                10 70 "$prefill" 3>&1 1>&2 2>&3) || return
             hex=$(printf '%s' "$value" | tr -d '[:space:]' | tr 'A-F' 'a-f')
             hex=${hex#\#}
             case $hex in
@@ -859,18 +877,18 @@ choose_accent() {
 
 appearance_settings() {
     while :; do
+        wallpaper=$(preference '.appearance.wallpaper')
         theme=$(theme_label "$(preference '.appearance.theme')")
         accent=$(accent_label "$(preference '.appearance.accent')")
-        wallpaper=$(preference '.appearance.wallpaper')
         animations=$(boolean_label "$(preference '.appearance.animations')")
         blur=$(boolean_label "$(preference '.appearance.blur')")
         gaps_in=$(preference '.appearance.gaps_in')
         gaps_out=$(preference '.appearance.gaps_out')
         border=$(preference '.appearance.border_size')
         action=$(dialog --menu "Appearance settings" 24 92 14 \
+            "󰸉 wallpaper" "Wallpaper: $wallpaper" \
             "󰏘 theme" "Theme: $theme" \
             "󰌁 accent" "Accent color: $accent" \
-            "󰸉 wallpaper" "Wallpaper: $wallpaper" \
             "󰔎 animations" "Animations: $animations" \
             "󰕢 blur" "Window blur: $blur" \
             "󰝥 inner-gaps" "Inner gaps: $gaps_in" \
@@ -879,8 +897,6 @@ appearance_settings() {
             "󰅖 back" "Back to settings" \
             3>&1 1>&2 2>&3) || return
         case $action in
-            *" theme") choose_theme ;;
-            *" accent") choose_accent ;;
             *" wallpaper")
                 wallpaper_dir=$HOME/.local/share/backgrounds
                 if ! mkdir -p "$wallpaper_dir"; then
@@ -892,6 +908,8 @@ appearance_settings() {
                 replace_preferences --arg value "$value" '.appearance.wallpaper = $value'
                 save_preferences wallpaper
                 ;;
+            *" theme") choose_theme ;;
+            *" accent") choose_accent ;;
             *" animations") toggle_preference '.appearance.animations' hypr ;;
             *" blur") toggle_preference '.appearance.blur' hypr ;;
             *" inner-gaps") set_bounded_integer '.appearance.gaps_in' "󰝥 Inner gap size" 0 100 || : ;;
@@ -1012,7 +1030,7 @@ while :; do
     set -- \
         "󰍹 displays" "Monitor layout, modes, scale, rotation, and position" \
         "󰌌 input" "Keyboard, pointer, and touchpad" \
-        "󰏘 appearance" "Theme, accent color, wallpaper, animations, blur, gaps, and borders" \
+        "󰏘 appearance" "Wallpaper, theme, accent color, animations, blur, gaps, and borders" \
         "󰍜 bar" "Visibility, position, and displays" \
         "󰍬 dictation" "Voice dictation, models, and testing" \
         "󰐥 autostart" "Login applications and services"

@@ -4,6 +4,7 @@
 set -eu
 
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+script_dir=$(dirname -- "$(readlink -f -- "$0")")
 preferences_file=$config_home/TruDE/settings.json
 theme_dir=$config_home/TruDE/theme
 theme_env=$config_home/TruDE/theme.env
@@ -11,28 +12,87 @@ theme_osc=$config_home/TruDE/theme.osc
 theme_tui_osc=$config_home/TruDE/theme-tui.osc
 
 reload=true
-for arg in "$@"; do
-    case $arg in
+if_changed=false
+wallpaper_override=
+while [ "$#" -gt 0 ]; do
+    case $1 in
         --no-reload) reload=false ;;
+        --if-changed) if_changed=true ;;
+        --wallpaper)
+            shift
+            [ "$#" -gt 0 ] && wallpaper_override=$1
+            ;;
     esac
+    shift
 done
 
 theme=oled
+accent_mode=auto
 accent='#ffbe6f'
+wallpaper=
 if [ -f "$preferences_file" ] && command -v jq >/dev/null 2>&1; then
     read_theme=$(jq -r '.appearance.theme // "oled"' "$preferences_file" 2>/dev/null || printf oled)
-    read_accent=$(jq -r '.appearance.accent // "#ffbe6f"' "$preferences_file" 2>/dev/null || printf '#ffbe6f')
+    read_accent=$(jq -r '.appearance.accent // "auto"' "$preferences_file" 2>/dev/null || printf auto)
+    wallpaper=$(jq -r '.appearance.wallpaper // ""' "$preferences_file" 2>/dev/null || :)
     case $read_theme in
         oled|dark) theme=$read_theme ;;
     esac
     clean_accent=$(printf '%s' "$read_accent" | tr 'A-F' 'a-f')
-    clean_accent=${clean_accent#\#}
-    case $clean_accent in
-        [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) accent="#$clean_accent" ;;
-    esac
+    if [ "$clean_accent" = auto ]; then
+        accent_mode=auto
+    else
+        clean_accent=${clean_accent#\#}
+        case $clean_accent in
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
+                accent_mode=manual
+                accent="#$clean_accent"
+                ;;
+        esac
+    fi
+fi
+
+if [ "$accent_mode" = auto ]; then
+    wallpaper_source=
+    for candidate in \
+        "$wallpaper_override" \
+        "$wallpaper" \
+        "$HOME/.local/share/backgrounds/current-wallpaper" \
+        "$HOME/.local/share/backgrounds/TruDE-wallpaper.jpg"; do
+        if [ -n "$candidate" ] && [ -f "$candidate" ]; then
+            wallpaper_source=$candidate
+            break
+        fi
+    done
+
+    extractor=$script_dir/bin/wallpaper-accent
+    if [ ! -x "$extractor" ] && [ -x "$script_dir/build-wallpaper-accent.sh" ]; then
+        "$script_dir/build-wallpaper-accent.sh" >/dev/null 2>&1 || :
+    fi
+    if [ ! -x "$extractor" ] && command -v TruDE-wallpaper-accent >/dev/null 2>&1; then
+        extractor=$(command -v TruDE-wallpaper-accent)
+    fi
+
+    if [ -n "$wallpaper_source" ] && [ -x "$extractor" ]; then
+        extracted=$("$extractor" "$wallpaper_source" 2>/dev/null | tr 'A-F' 'a-f' || :)
+        extracted_hex=${extracted#\#}
+        case $extracted_hex in
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
+                accent="#$extracted_hex"
+                ;;
+        esac
+    fi
 fi
 
 accent_hex=${accent#\#}
+
+if [ "$if_changed" = true ] && [ -r "$theme_env" ]; then
+    prev_theme=$(sed -n 's/^THEME_NAME=//p' "$theme_env")
+    prev_mode=$(sed -n 's/^THEME_ACCENT_MODE=//p' "$theme_env")
+    prev_accent=$(sed -n 's/^THEME_ACCENT=//p' "$theme_env")
+    if [ "$prev_theme" = "$theme" ] && [ "$prev_mode" = "$accent_mode" ] && [ "$prev_accent" = "$accent_hex" ]; then
+        exit 0
+    fi
+fi
 
 # Base palette per theme.
 if [ "$theme" = dark ]; then
@@ -260,6 +320,7 @@ link_generated() {
 # 1. Machine-readable theme environment (sourced by ui.sh, parsed by C tools).
 atomic_write "$theme_env" <<EOF
 THEME_NAME=$theme
+THEME_ACCENT_MODE=$accent_mode
 THEME_BAR_OUTER=$bar_outer
 THEME_BAR_BG=$bar_bg
 THEME_BG0=$bg0

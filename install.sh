@@ -376,6 +376,7 @@ link_configs() {
     link_config "$sleep_unit" "$config_dir/systemd/user/TruDE-lock-before-sleep.service"
     link_config "$sleep_unit" "$config_dir/systemd/user/graphical-session.target.wants/TruDE-lock-before-sleep.service"
     link_config "$repo_dir/scripts/lib/apply-theme" "$HOME/.local/bin/TruDE-apply-theme"
+    link_config "$repo_dir/scripts/lib/bin/wallpaper-accent" "$HOME/.local/bin/TruDE-wallpaper-accent"
     link_config "$repo_dir/configs/uwsm/env-hyprland" "$config_dir/uwsm/env-hyprland"
     link_config "$repo_dir/assets/wallpapers/default.jpg" "$HOME/.local/share/backgrounds/TruDE-wallpaper.jpg"
     link_config "$repo_dir/scripts/hypr/set-wallpaper" "$HOME/.local/bin/TruDE-set-wallpaper"
@@ -473,6 +474,9 @@ main() {
 
     ui_step "Building native bar"
     "$repo_dir/scripts/bar/build.sh"
+
+    ui_step "Building wallpaper accent helper"
+    "$repo_dir/scripts/lib/build-wallpaper-accent.sh"
 
     ui_step "Building Tasks"
     "$repo_dir/scripts/tasks/build.sh"
