@@ -7,7 +7,7 @@ locked() {
 
 locked && exit 0
 # A separate session lets the lock survive closing the power menu's terminal.
-setsid -f hyprlock --grace 0 --immediate-render --config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf" </dev/null
+setsid -f hyprlock --grace 0 --config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf" </dev/null
 # swayidle holds its logind sleep-delay inhibitor while this command runs.
 attempts=0
 while [ "$attempts" -lt 100 ]; do
