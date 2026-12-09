@@ -8,4 +8,4 @@ MIGRATIONS.MD tracks temporary migration code kept for existing installations, s
 
 ## Visual design
 
-Use the libadwaita dark palette across all system UI. Use `#222226` for the window background, `#38383c` for raised surfaces, white for primary text, and `#aaaaaa` for muted text. The accent is light orange `#ffbe6f`, with `#ffa348` for stronger hover states and `#222226` for text on the accent.
+Use the pure-black OLED dark palette across all system UI. Use `#000000` for the window, terminal, and bar background, `#1f1f22` for raised surfaces (`#141416`, `#1f1f22`, `#2b2b2f` for stepped surfaces), `#f0f0f2` for primary text, and `#8e8e96` for muted text. The accent is light orange `#ffbe6f`, with `#ffa348` for stronger hover states and `#000000` for text on the accent.

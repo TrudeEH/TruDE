@@ -121,7 +121,7 @@ static void menu_paint(void){
     wl_shm_pool_destroy(pool);close(fd);
     cairo_surface_t *cs=cairo_image_surface_create_for_data(menu_data,CAIRO_FORMAT_ARGB32,w,h,w*4);
     cairo_t *c=cairo_create(cs);cairo_scale(c,scale,scale);rect(c,0,0,menu_width,menu_height,bg0);
-    color(c,0x77767b);cairo_rectangle(c,.5,.5,menu_width-1,menu_height-1);cairo_stroke(c);
+    color(c,border_color);cairo_rectangle(c,.5,.5,menu_width-1,menu_height-1);cairo_stroke(c);
     PangoLayout *l=pango_cairo_create_layout(c);
     PangoFontDescription *font=pango_font_description_from_string(menu_font);
     pango_layout_set_font_description(l,font);
@@ -131,7 +131,7 @@ static void menu_paint(void){
         if(e&&e->separator){rect(c,8,y+rh/2,menu_width-16,1,bg3);continue;}
         int active=i==menu_selected&&(!e||e->enabled);
         if(active)rect(c,4,y,menu_width-8,rh,accent);
-        unsigned fg=active?bg0:(!e||e->enabled?0xffffff:0xaaaaaa);
+        unsigned fg=active?bg0:(!e||e->enabled?fg_primary:fg_muted);
         int inset=e&&e->toggle?24:8;
         pango_layout_set_width(l,(menu_width-inset-(e&&e->submenu?24:8))*PANGO_SCALE);
         pango_layout_set_text(l,e?e->label:"Back",-1);color(c,fg);cairo_move_to(c,inset,y+3);pango_cairo_show_layout(c,l);

@@ -64,7 +64,7 @@ static int tray_count;
 static double workspace_x = 3, tray_x = 187;
 static volatile sig_atomic_t refresh_requested;
 static void refresh_status(int sig) { (void)sig; refresh_requested=1; }
-static const unsigned bg0=0x222226, bg1=0x28282c, bg2=0x2e2e32, bg3=0x38383c, accent=0xffbe6f;
+static const unsigned bar_bg=0x000000, bg0=0x000000, bg1=0x141416, bg2=0x1f1f22, bg3=0x2b2b2f, fg_primary=0xf0f0f2, fg_muted=0x8e8e96, border_color=0x48484f, accent=0xffbe6f;
 static void bar_status(const char *text, const char *tooltip, const char *class) {
     struct item *i = &items[selected_mode];
     if (strcmp(i->text,text) || strcmp(i->tip,tooltip) || strcmp(i->class,class ? class : "")) redraw=1;
@@ -134,8 +134,8 @@ static void render(void) {
     if(!configured||!redraw||frame_pending)return;
     struct buffer *b=getbuffer();if(!b)return;
     cairo_surface_t *cs=cairo_image_surface_create_for_data(b->data,CAIRO_FORMAT_ARGB32,b->w,b->h,b->w*4);cairo_t *c=cairo_create(cs);cairo_scale(c,scale,scale);
-    rect(c,0,0,width,height,0x1d1d20);rect(c,3,3,width-6,27,bg0);
-    unsigned launch_bg=!strcmp(items[LAUNCH].class,"screensharing")?0xf66151:(!strcmp(items[LAUNCH].class,"recording")||!strcmp(items[LAUNCH].class,"transcribing"))?0x99c1f1:accent;
+    rect(c,0,0,width,height,bar_bg);
+    unsigned launch_bg=!strcmp(items[LAUNCH].class,"screensharing")?0xf26d6d:(!strcmp(items[LAUNCH].class,"recording")||!strcmp(items[LAUNCH].class,"transcribing"))?0x6ea0f5:accent;
     double center=width/2.;items[LAUNCH].x=center-21;items[LAUNCH].w=42;
     const double module=78, divider=12;
     double x=center-21-2*divider;
@@ -158,36 +158,36 @@ static void render(void) {
     for(int id=0;id<ITEM_COUNT;id++){
         struct item *i=&items[id];if(id>=VOLUME&&id<=POWER&&i->x<items[INDICATORS].x+items[INDICATORS].w+24)continue;unsigned bg=i->bg,fg=i->fg;
         if(id==LAUNCH){bg=launch_bg;fg=bg0;}
-        if((id==CPU||id==MEM)&&!strcmp(i->class,"warning"))fg=0xf8e45c;
-        if((id==CPU||id==MEM||id==TEMP)&&!strcmp(i->class,"critical"))fg=0xf66151;
-        if(id==MAINT&&!strcmp(i->class,"updated"))fg=0xbfbfc0;
-        if(id==MAINT&&!strcmp(i->class,"updates"))fg=0xf8e45c;
-        if(id==MAINT&&!strcmp(i->class,"trude-updates"))fg=0xf66151;
+        if((id==CPU||id==MEM)&&!strcmp(i->class,"warning"))fg=0xf0d455;
+        if((id==CPU||id==MEM||id==TEMP)&&!strcmp(i->class,"critical"))fg=0xf26d6d;
+        if(id==MAINT&&!strcmp(i->class,"updated"))fg=0xb0b0b8;
+        if(id==MAINT&&!strcmp(i->class,"updates"))fg=0xf0d455;
+        if(id==MAINT&&!strcmp(i->class,"trude-updates"))fg=0xf26d6d;
         if(id==POWER&&!strcmp(i->class,"performance"))fg=accent;
-        if(id==POWER&&!strcmp(i->class,"power-saver"))fg=0x57e389;
-        if(id==hover)fg=id==LAUNCH?0x595953:id==MENU?0xffa348:0xbfbfc0;
+        if(id==POWER&&!strcmp(i->class,"power-saver"))fg=0x6ec97f;
+        if(id==hover)fg=id==LAUNCH?0x3a3a40:id==MENU?0xffa348:0xb0b0b8;
         rect(c,i->x,3,i->w,27,bg);
         if(id!=LAUNCH)draw_text(c,i->text,i->x,3,i->w,id==MENU?16:12,fg,id>=VOLUME);
-        if(id>=TEMP&&id<=CPU){rect(c,i->x-12,3,12,27,id==TEMP?bg0:items[id-1].bg);wedge(c,i->x-12,-1,bg);}
-        if(id>=CLOCK&&id<=INDICATORS){rect(c,i->x+i->w,3,12,27,id==INDICATORS?bg0:items[id+1].bg);wedge(c,i->x+i->w,1,bg);}
-        if(id>=VOLUME&&id<=POWER){rect(c,i->x-12,3,12,27,id==VOLUME?bg0:items[id-1].bg);wedge(c,i->x-12,-1,bg);}
+        if(id>=TEMP&&id<=CPU){rect(c,i->x-12,3,12,27,id==TEMP?bar_bg:items[id-1].bg);wedge(c,i->x-12,-1,bg);}
+        if(id>=CLOCK&&id<=INDICATORS){rect(c,i->x+i->w,3,12,27,id==INDICATORS?bar_bg:items[id+1].bg);wedge(c,i->x+i->w,1,bg);}
+        if(id>=VOLUME&&id<=POWER){rect(c,i->x-12,3,12,27,id==VOLUME?bar_bg:items[id-1].bg);wedge(c,i->x-12,-1,bg);}
     }
     /* Nested powerline chevrons: half the 27-pixel height gives 45-degree edges. */
     const double launch_tip=13.5;
     rect(c,center-51,3,102,27,bg3);
-    color(c,bg0);cairo_move_to(c,center-33,3);cairo_line_to(c,center+33,3);
+    color(c,bar_bg);cairo_move_to(c,center-33,3);cairo_line_to(c,center+33,3);
     cairo_line_to(c,center+33+launch_tip,16.5);cairo_line_to(c,center+33,30);
     cairo_line_to(c,center-33,30);cairo_line_to(c,center-33-launch_tip,16.5);cairo_close_path(c);cairo_fill(c);
     color(c,launch_bg);cairo_move_to(c,center-21,3);cairo_line_to(c,center+21,3);
     cairo_line_to(c,center+21+launch_tip,16.5);cairo_line_to(c,center+21,30);
     cairo_line_to(c,center-21,30);cairo_line_to(c,center-21-launch_tip,16.5);cairo_close_path(c);cairo_fill(c);
-    text(c,items[LAUNCH].text,center-21,3,42,20,hover==LAUNCH?0x595953:bg0);
+    text(c,items[LAUNCH].text,center-21,3,42,20,hover==LAUNCH?0x3a3a40:bg0);
     rect(c,items[MENU].x-12,3,12,27,bg3);
-    wedge(c,items[MENU].x-12,-1,bg0);
+    wedge(c,items[MENU].x-12,-1,bar_bg);
     /* Workspaces anchor to the left edge, followed by system tray applets. */
     double wx=workspace_x=3;unsigned ws_bg=tray_count?bg2:bg1;
     rect(c,wx,3,160,27,ws_bg);
-    for(int i=1;i<=5;i++)text(c,active_workspace==i||visible[i]?"":"",wx+(i-1)*32,3,32,active_workspace==i||visible[i]?18:12,workspace_hover==i?0xffa348:active_workspace==i?accent:visible[i]?0xffffff:occupied[i]?accent:0xffffff);
+    for(int i=1;i<=5;i++)text(c,active_workspace==i||visible[i]?"":"",wx+(i-1)*32,3,32,active_workspace==i||visible[i]?18:12,workspace_hover==i?0xffa348:active_workspace==i?accent:visible[i]?fg_primary:occupied[i]?accent:fg_primary);
     if(tray_count){
         double tx=wx+160+12, tw=tray_count*24+18;
         rect(c,wx+160,3,12,27,bg1);
@@ -603,7 +603,7 @@ static void init_tray(void){if(!session_bus)return;sd_bus_add_object_vtable(sess
 }
 static void draw_tray(cairo_t*c){for(int i=0;i<tray_count;i++){double x=tray_x+i*24;
     if(tray_items[i].icon){cairo_save(c);cairo_translate(c,x,7);cairo_scale(c,18./cairo_image_surface_get_width(tray_items[i].icon),18./cairo_image_surface_get_height(tray_items[i].icon));cairo_set_source_surface(c,tray_items[i].icon,0,0);cairo_paint(c);cairo_restore(c);}
-    else text(c,"•",x,3,18,12,0xaaaaaa);
+    else text(c,"•",x,3,18,12,fg_muted);
 }}
 #include "tray-menu.c"
 static void click_tray(uint32_t button,uint32_t serial){
@@ -616,20 +616,20 @@ static void click_tray(uint32_t button,uint32_t serial){
     sd_bus_message_unref(m);
 }
 static void init_items(void) {
-    for(int i=0;i<ITEM_COUNT;i++){items[i].bg=bg0;items[i].fg=0xffffff;}
+    for(int i=0;i<ITEM_COUNT;i++){items[i].bg=bar_bg;items[i].fg=fg_primary;}
     items[TEMP].bg=items[INDICATORS].bg=items[VOLUME].bg=bg1;
     items[MEM].bg=items[DATE].bg=items[MAINT].bg=bg2;
     items[CPU].bg=items[CLOCK].bg=items[POWER].bg=bg3;
     items[MENU].fg=accent;
-    items[TEMP].command="footclient --app-id=temperature-tui --title='Temperature Monitor' --override=colors.regular0=222226 --window-size-chars=104x32 TruDE-temperature-tui";
+    items[TEMP].command="footclient --app-id=temperature-tui --title='Temperature Monitor' --override=colors.regular0=000000 --window-size-chars=104x32 TruDE-temperature-tui";
     items[MEM].command=items[CPU].command="footclient --app-id=btop --title='System Monitor' --window-size-chars=120x36 TruDE-system-monitor-tui";
     items[LAUNCH].command="TruDE-app-launcher-toggle";
-    items[CLOCK].command=items[DATE].command="footclient --app-id=notification-tui --title='Notifications' --override=colors.regular0=222226 --window-size-chars=94x28 TruDE-notification-tui";
-    items[INDICATORS].command="footclient --app-id=status-menu --title='Quick Settings' --override=colors.regular0=222226 --window-size-chars=42x10 TruDE-bar-status-menu";
+    items[CLOCK].command=items[DATE].command="footclient --app-id=notification-tui --title='Notifications' --override=colors.regular0=000000 --window-size-chars=94x28 TruDE-notification-tui";
+    items[INDICATORS].command="footclient --app-id=status-menu --title='Quick Settings' --override=colors.regular0=000000 --window-size-chars=42x10 TruDE-bar-status-menu";
     items[VOLUME].command="footclient --app-id=pulsemixer --title='Volume Mixer' --window-size-chars=94x28 pulsemixer";
-    items[MAINT].command="footclient --app-id=maintenance-tui --title='System Maintenance' --override=colors.regular0=222226 --window-size-chars=104x32 TruDE-maintenance-tui";
-    items[POWER].command="footclient --app-id=power-profiles-tui --title='Power Profile' --override=colors.regular0=222226 --window-size-chars=82x24 TruDE-power-profiles-tui";
-    items[MENU].command="footclient --app-id=power-menu-tui --title='Power' --override=colors.regular0=222226 --window-size-chars=88x23 TruDE-power-menu-tui";
+    items[MAINT].command="footclient --app-id=maintenance-tui --title='System Maintenance' --override=colors.regular0=000000 --window-size-chars=104x32 TruDE-maintenance-tui";
+    items[POWER].command="footclient --app-id=power-profiles-tui --title='Power Profile' --override=colors.regular0=000000 --window-size-chars=82x24 TruDE-power-profiles-tui";
+    items[MENU].command="footclient --app-id=power-menu-tui --title='Power' --override=colors.regular0=000000 --window-size-chars=88x23 TruDE-power-menu-tui";
     plain(MENU,"󰐥");plain(MAINT,"");plain(VOLUME,"󰕾 —");
 }
 static void preferences(void) {
@@ -712,8 +712,8 @@ static void show_tooltip(void){
     zwlr_layer_surface_v1_set_margin(tip_layer,bottom?0:height+4,0,bottom?height+4:0,x);
     struct wl_region *empty=wl_compositor_create_region(compositor);wl_surface_set_input_region(tip_surface,empty);wl_region_destroy(empty);
     cairo_surface_t *cs=cairo_image_surface_create_for_data(tip_data,CAIRO_FORMAT_ARGB32,w*scale,h*scale,w*scale*4);cairo_t*c=cairo_create(cs);cairo_scale(c,scale,scale);
-    rect(c,0,0,w,h,bg0);color(c,0x77767b);cairo_rectangle(c,.5,.5,w-1,h-1);cairo_stroke(c);
-    l=pango_cairo_create_layout(c);f=pango_font_description_from_string("JetBrainsMono Nerd Font 9");pango_layout_set_font_description(l,f);pango_layout_set_text(l,content,-1);pango_layout_set_width(l,(w-16)*PANGO_SCALE);pango_layout_set_wrap(l,PANGO_WRAP_WORD_CHAR);color(c,0xffffff);cairo_move_to(c,8,8);pango_cairo_show_layout(c,l);g_object_unref(l);pango_font_description_free(f);
+    rect(c,0,0,w,h,bg0);color(c,border_color);cairo_rectangle(c,.5,.5,w-1,h-1);cairo_stroke(c);
+    l=pango_cairo_create_layout(c);f=pango_font_description_from_string("JetBrainsMono Nerd Font 9");pango_layout_set_font_description(l,f);pango_layout_set_text(l,content,-1);pango_layout_set_width(l,(w-16)*PANGO_SCALE);pango_layout_set_wrap(l,PANGO_WRAP_WORD_CHAR);color(c,fg_primary);cairo_move_to(c,8,8);pango_cairo_show_layout(c,l);g_object_unref(l);pango_font_description_free(f);
     cairo_destroy(c);cairo_surface_flush(cs);cairo_surface_destroy(cs);
     /* Initial commit must be bufferless; attach only after configure/ack. */
     wl_surface_commit(tip_surface);

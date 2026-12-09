@@ -13,10 +13,10 @@
 
 #define MAX 8192
 #define TEXT 4096
-#define BG "\033[48;2;34;34;38m\033[38;2;255;255;255m"
-#define RAISED "\033[48;2;56;56;60m\033[38;2;255;255;255m"
-#define ACCENT "\033[48;2;255;190;111m\033[38;2;34;34;38m"
-#define MUTED "\033[38;2;170;170;170m"
+#define BG "\033[48;2;0;0;0m\033[38;2;240;240;242m"
+#define RAISED "\033[48;2;31;31;34m\033[38;2;240;240;242m"
+#define ACCENT "\033[48;2;255;190;111m\033[38;2;0;0;0m"
+#define MUTED "\033[38;2;142;142;150m"
 typedef struct { char *id, *name; } Project;
 typedef struct { char *id, *project, *title, *description, *due, *labels, *date; int priority,done; } Task;
 /* Project and task strings point into the last decoded snapshot. */

@@ -1,78 +1,81 @@
 # Color Palette
 
-TruDE uses a libadwaita-inspired dark palette with a light-orange
-accent. The canonical colors are shared by Waybar, Foot, Hyprland, Hyprlock,
-Mako, LightDM, Qt, btop, and the terminal UI scripts. GTK apps use the system
-orange accent preference; Qt apps use the exact custom accent from this palette.
+TruDE uses a pure-black OLED dark palette with a light-orange accent. The
+canonical colors are shared by the native bar, Foot, Hyprland, Hyprlock, Mako,
+greetd, Qt, btop, micro, superfile, and the terminal UI tools. GTK apps use the
+system dark and orange accent preference; Qt apps use the exact custom palette
+from this specification.
 
 ## Core Palette
 
 | Role | Color | Usage |
 | --- | --- | --- |
-| Window background | `#222226` | Main windows, terminal background, bar background |
-| Raised surface | `#38383c` | Inputs, cards, active surface blocks |
-| Primary text | `#ffffff` | Normal foreground and labels |
-| Muted text | `#aaaaaa` | Disabled, secondary, and inactive content |
+| Window background | `#000000` | Main windows, terminal background, bar background |
+| Raised surface | `#1f1f22` | Inputs, cards, active surface blocks |
+| Primary text | `#f0f0f2` | Normal foreground and labels |
+| Muted text | `#8e8e96` | Disabled, secondary, and inactive content |
 | Accent | `#ffbe6f` | Selection, focus, active borders, highlights |
 | Strong accent | `#ffa348` | Hovered or emphasized accent states |
-| Text on accent | `#222226` | Foreground placed on the orange accent |
+| Text on accent | `#000000` | Foreground placed on the orange accent |
 
 ## Surfaces and Borders
 
-Waybar uses a stepped set of dark surfaces to separate adjacent modules.
+The native bar uses a stepped set of deep charcoal surfaces to separate
+adjacent modules against the pitch-black background.
 
-| Role | Color | Waybar name |
+| Role | Color | Bar name |
 | --- | --- | --- |
-| Outer shadow | `#1d1d20` | `shadow` |
-| Base background | `#222226` | `bg-0` |
-| Raised background 1 | `#28282c` | `bg-1` |
-| Raised background 2 | `#2e2e32` | `bg-2` |
-| Raised background 3 | `#38383c` | `bg-3` |
-| Hover background | `#46464b` | `hover-bg` |
-| Subtle border | `#55555a` | Terminal UI borders |
-| Visible border | `#77767b` | Waybar tooltips |
-| Translucent border | `#ffffff1a` | Hyprland inactive borders, Mako borders |
-| Muted hover text | `rgba(255, 255, 255, 0.75)` | Waybar hover foreground |
+| Base background | `#000000` | `bar_bg` / `bg0` |
+| Raised background 1 | `#141416` | `bg1` |
+| Raised background 2 | `#1f1f22` | `bg2` |
+| Raised background 3 | `#2b2b2f` | `bg3` |
+| Elevated control | `#323237` | hover / elevated surfaces |
+| Subtle border | `#3a3a40` | Terminal UI borders |
+| Visible border | `#48484f` | Bar tooltips and tray menu |
+| Translucent border | `#ffffff26` | Hyprland inactive borders |
+| Muted hover text | `#b0b0b8` | Bar hover foreground |
 
 ## Status Colors
 
 | Role | Color | Usage |
 | --- | --- | --- |
-| Warning | `#f8e45c` | Updates and elevated resource usage |
-| Critical | `#f66151` | Critical resource usage and screen sharing |
-| Success | `#57e389` | Power-saving and positive states |
+| Warning | `#f0d455` | Updates and elevated resource usage |
+| Critical | `#f26d6d` | Critical resource usage, errors, and screen sharing |
+| Success | `#6ec97f` | Power-saving and positive states |
+| Info / Recording | `#6ea0f5` | Recording and transcribing indicator states |
 
 ## Terminal ANSI Colors
 
-Foot uses the core palette plus softened libadwaita-style ANSI colors.
+Foot uses a pure black `#000000` background with OLED-balanced ANSI colors.
 
 | ANSI color | Regular | Bright |
 | --- | --- | --- |
-| Black | `#38383c` | `#aaaaaa` |
-| Red | `#ff7b72` | `#ff8f87` |
-| Green | `#8fd694` | `#a5e3a8` |
-| Yellow | `#ffbe6f` | `#ffcf8a` |
-| Blue | `#8cb4ff` | `#a8c7ff` |
-| Magenta | `#d8a8ff` | `#e5c6ff` |
-| Cyan | `#8bd5ca` | `#a9e6dc` |
-| White | `#ffffff` | `#ffffff` |
+| Black | `#2b2b2f` | `#7a7a82` |
+| Red | `#f26d6d` | `#ff8a8a` |
+| Green | `#6ec97f` | `#8ee09c` |
+| Yellow | `#ffbe6f` | `#ffd394` |
+| Blue | `#6ea0f5` | `#91b8ff` |
+| Magenta | `#c58bf2` | `#d9afff` |
+| Cyan | `#64c7ba` | `#88dfd3` |
+| White | `#e4e4e8` | `#ffffff` |
 
-The Foot selection and cursor use `#ffbe6f` with `#222226` foreground text.
+The Foot selection and cursor use `#ffbe6f` with `#000000` foreground text.
 
 ## Component Mapping
 
-- **Waybar:** Defines the complete surface, text, accent, and status palette in
-  `configs/waybar/style.css`.
-- **Foot:** Uses `#222226` and `#ffffff` as its base, with orange selections and
-  the ANSI palette above in `configs/foot/foot.ini`.
+- **Native bar:** Defines the complete surface, text, accent, and status
+  palette in `scripts/bar/bar.c` and `scripts/bar/tray-menu.c`.
+- **Foot:** Uses `#000000` and `#f0f0f2` as its base, with orange selections
+  and the ANSI palette above in `configs/foot/foot.ini`.
 - **Hyprland:** Uses an active border gradient from `#ffbe6f` to `#ffa348` and a
-  `#ffffff1a` inactive border in `configs/hypr/hyprland.lua`.
-- **Hyprlock:** Uses the base background, raised surface, primary and muted text,
-  and accent outline in `configs/hypr/hyprlock.conf`.
+  `#ffffff26` inactive border in `configs/hypr/hyprland.lua`.
+- **Hyprlock:** Uses the pure-black fallback background, translucent `#141416`
+  input fill, primary and muted text, and accent outline in
+  `configs/hypr/hyprlock.conf`.
 - **GTK:** Uses the system `orange` accent preference for GTK apps that support
   system accent colors, set by `install.sh`.
-- **Qt:** Uses the exact `#ffbe6f` accent and `#ffa348` hover color in the
-  custom palette at `configs/qt6ct/colors/TruDE.conf`.
+- **Qt:** Uses the pure-black OLED palette with exact `#ffbe6f` accent and
+  `#ffa348` link color in `configs/qt6ct/colors/TruDE.conf`.
 
 ## Format Conventions
 

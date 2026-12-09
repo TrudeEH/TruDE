@@ -25,7 +25,7 @@ helpline=white,black
 roottext=white,black'
 
 tui_fzf() {
-    fzf --color='bg:#222226,bg+:#38383c,fg:#ffffff,fg+:#ffffff,hl:#ffbe6f,hl+:#ffa348,prompt:#ffbe6f,pointer:#ffbe6f,marker:#ffbe6f,border:#55555a,label:#aaaaaa,info:#aaaaaa,spinner:#ffbe6f,header:#aaaaaa' "$@"
+    fzf --color='bg:#000000,bg+:#1f1f22,fg:#f0f0f2,fg+:#ffffff,hl:#ffbe6f,hl+:#ffa348,prompt:#ffbe6f,pointer:#ffbe6f,marker:#ffbe6f,border:#3a3a40,label:#8e8e96,info:#8e8e96,spinner:#ffbe6f,header:#8e8e96' "$@"
 }
 
 # Input: routing source, identifier, name, display source, detail, icon (TSV).
@@ -40,8 +40,8 @@ tui_item_columns() {
     awk -F '\t' -v columns="$terminal_columns" -v detail_limit="${1:-0}" '
         BEGIN {
             accent = "\033[38;2;255;190;111m"
-            primary = "\033[38;2;255;255;255m"
-            muted = "\033[38;2;170;170;170m"
+            primary = "\033[38;2;240;240;242m"
+            muted = "\033[38;2;142;142;150m"
             reset = "\033[0m"
         }
         function shorten(value, width) {

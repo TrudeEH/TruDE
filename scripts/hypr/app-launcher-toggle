@@ -19,6 +19,6 @@ fi
 exec footclient \
     --app-id=app-launcher-tui \
     --title=Applications \
-    --override=colors.regular0=222226 \
+    --override=colors.regular0=000000 \
     --window-size-chars=86x26 \
     TruDE-app-launcher-tui

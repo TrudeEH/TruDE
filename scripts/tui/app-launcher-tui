@@ -90,7 +90,7 @@ selection=$(
     | awk -F '\t' -v terminal_columns="$terminal_columns" '
         BEGIN {
             OFS = "\t"
-            muted = "\033[38;2;170;170;170m"
+            muted = "\033[38;2;142;142;150m"
             reset = "\033[0m"
         }
         function truncate_description(value, limit) {

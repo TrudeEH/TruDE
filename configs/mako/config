@@ -1,6 +1,6 @@
 font=JetBrainsMono Nerd Font 10
-background-color=#222226ff
-text-color=#ffffffff
+background-color=#000000ff
+text-color=#f0f0f2ff
 border-color=#ffbe6fff
 progress-color=over #ffbe6fff
 width=420
@@ -19,10 +19,10 @@ layer=overlay
 default-timeout=8000
 
 [urgency=low]
-text-color=#aaaaaaff
+text-color=#8e8e96ff
 
 [urgency=critical]
-border-color=#ff5e5eff
+border-color=#f26d6dff
 default-timeout=0
 
 [mode=do-not-disturb]

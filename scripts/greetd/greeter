@@ -1,14 +1,14 @@
 #!/bin/sh
 set -eu
 
-# The Linux console has 16 colors. Set this VT's palette to the same Adwaita
+# The Linux console has 16 colors. Set this VT's palette to the same OLED dark
 # colors as the desktop, then address them by name in tuigreet's theme.
 if [ "${TERM:-}" = linux ]; then
     for color in \
-        0222226 1e01b24 257e389 3ffbe6f \
-        462a0ea 5c061cb 699c1f1 7aaaaaa \
-        838383c 9ff7b63 A8ff0a4 Bffa348 \
-        C99c1f1 Ddc8add E93ddc2 Fffffff; do
+        0000000 1f26d6d 26ec97f 3ffbe6f \
+        46ea0f5 5c58bf2 664c7ba 78e8e96 \
+        82b2b2f 9ff8a8a A8ee09c Bffa348 \
+        C91b8ff Dd9afff E88dfd3 Ff0f0f2; do
         printf '\033]P%s' "$color"
     done
     printf '\033[0m\033[2J\033[H'
