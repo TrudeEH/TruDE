@@ -29,6 +29,7 @@ adjacent modules against the pitch-black background.
 | Raised background 1 | `#141416` | `bg1` |
 | Raised background 2 | `#1f1f22` | `bg2` |
 | Raised background 3 | `#2b2b2f` | `bg3` |
+| Raised background 4 | `#37373c` | `bg4` |
 | Elevated control | `#323237` | hover / elevated surfaces |
 | Subtle border | `#3a3a40` | Terminal UI borders |
 | Visible border | `#48484f` | Bar tooltips and tray menu |

@@ -64,7 +64,7 @@ static int tray_count;
 static double workspace_x = 3, tray_x = 187;
 static volatile sig_atomic_t refresh_requested;
 static void refresh_status(int sig) { (void)sig; refresh_requested=1; }
-static const unsigned bar_bg=0x000000, bg0=0x000000, bg1=0x141416, bg2=0x1f1f22, bg3=0x2b2b2f, fg_primary=0xf0f0f2, fg_muted=0x8e8e96, border_color=0x48484f, accent=0xffbe6f;
+static const unsigned bar_bg=0x000000, bg0=0x000000, bg1=0x141416, bg2=0x1f1f22, bg3=0x2b2b2f, bg4=0x37373c, fg_primary=0xf0f0f2, fg_muted=0x8e8e96, border_color=0x48484f, accent=0xffbe6f;
 static void bar_status(const char *text, const char *tooltip, const char *class) {
     struct item *i = &items[selected_mode];
     if (strcmp(i->text,text) || strcmp(i->tip,tooltip) || strcmp(i->class,class ? class : "")) redraw=1;
@@ -182,8 +182,8 @@ static void render(void) {
     cairo_line_to(c,center+21+launch_tip,16.5);cairo_line_to(c,center+21,30);
     cairo_line_to(c,center-21,30);cairo_line_to(c,center-21-launch_tip,16.5);cairo_close_path(c);cairo_fill(c);
     text(c,items[LAUNCH].text,center-21,3,42,20,hover==LAUNCH?0x3a3a40:bg0);
-    rect(c,items[MENU].x-12,3,12,27,bg3);
-    wedge(c,items[MENU].x-12,-1,bar_bg);
+    rect(c,items[MENU].x-12,3,12,27,items[POWER].x<items[INDICATORS].x+items[INDICATORS].w+24?bar_bg:bg3);
+    wedge(c,items[MENU].x-12,-1,bg4);
     /* Workspaces anchor to the left edge, followed by system tray applets. */
     double wx=workspace_x=3;unsigned ws_bg=tray_count?bg2:bg1;
     rect(c,wx,3,160,27,ws_bg);
@@ -237,7 +237,7 @@ static void workspaces(void) {
         json_object_put(a);}redraw=1;
 }
 static void spawn(const char *command) {if(!command)return;pid_t pid=fork();if(pid==0){setsid();execl("/bin/sh","sh","-c",command,(char*)NULL);_exit(127);}}
-static void hover_at(double x){tray_hover=x>=tray_x&&x<tray_x+tray_count*24?(int)(x-tray_x)/24:-1;int h=-1;for(int i=0;i<ITEM_COUNT;i++)if(!(i>=VOLUME&&i<=POWER&&items[i].x<items[INDICATORS].x+items[INDICATORS].w+24)&&x>=items[i].x-((i==LAUNCH||i<=CPU||(i>=VOLUME&&i<=POWER))?12:0)&&x<items[i].x+items[i].w+((i==LAUNCH||(i>=CLOCK&&i<=INDICATORS))?12:0)){h=i;break;}int ws=x>=workspace_x&&x<workspace_x+160?1+(int)(x-workspace_x)/32:0;if(h!=hover||ws!=workspace_hover){hide_tooltip();hover_deadline=monotonic_ms()+250;hover=h;workspace_hover=ws;redraw=1;}}
+static void hover_at(double x){tray_hover=x>=tray_x&&x<tray_x+tray_count*24?(int)(x-tray_x)/24:-1;int h=-1;for(int i=0;i<ITEM_COUNT;i++)if(!(i>=VOLUME&&i<=POWER&&items[i].x<items[INDICATORS].x+items[INDICATORS].w+24)&&x>=items[i].x-((i==LAUNCH||i<=CPU||(i>=VOLUME&&i<=MENU))?12:0)&&x<items[i].x+items[i].w+((i==LAUNCH||(i>=CLOCK&&i<=INDICATORS))?12:0)){h=i;break;}int ws=x>=workspace_x&&x<workspace_x+160?1+(int)(x-workspace_x)/32:0;if(h!=hover||ws!=workspace_hover){hide_tooltip();hover_deadline=monotonic_ms()+250;hover=h;workspace_hover=ws;redraw=1;}}
 static void pointer_enter(void*d,struct wl_pointer*p,uint32_t serial,struct wl_surface*s,wl_fixed_t x,wl_fixed_t y){
     (void)d;(void)s;(void)y;
     if(hand_cursor){
@@ -620,6 +620,7 @@ static void init_items(void) {
     items[TEMP].bg=items[INDICATORS].bg=items[VOLUME].bg=bg1;
     items[MEM].bg=items[DATE].bg=items[MAINT].bg=bg2;
     items[CPU].bg=items[CLOCK].bg=items[POWER].bg=bg3;
+    items[MENU].bg=bg4;
     items[MENU].fg=accent;
     items[TEMP].command="footclient --app-id=temperature-tui --title='Temperature Monitor' --override=colors.regular0=000000 --window-size-chars=104x32 TruDE-temperature-tui";
     items[MEM].command=items[CPU].command="footclient --app-id=btop --title='System Monitor' --window-size-chars=120x36 TruDE-system-monitor-tui";
