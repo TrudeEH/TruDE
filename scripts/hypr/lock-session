@@ -11,7 +11,7 @@ locked() {
 
 turn_off_screens() {
     sleep 0.4
-    locked && hyprctl dispatch dpms off >/dev/null 2>&1 || true
+    locked && hyprctl dispatch 'hl.dsp.dpms("off")' >/dev/null 2>&1 || true
 }
 
 if locked; then
