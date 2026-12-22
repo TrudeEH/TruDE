@@ -1,3 +1,11 @@
 # Use the systemd login session's device ownership and VT switching.
 # An available seatd socket otherwise takes priority over logind in libseat.
 export LIBSEAT_BACKEND=logind
+
+# Keep ~/.local/bin on PATH for Hyprland and graphical-session services even if
+# the login manager did not source ~/.profile.
+case ":${PATH:-}:" in
+    *:"$HOME/.local/bin":*) ;;
+    *) PATH="$HOME/.local/bin${PATH:+:$PATH}" ;;
+esac
+export PATH
