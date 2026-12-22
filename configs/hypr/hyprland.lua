@@ -191,6 +191,8 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
+        mouse_move_enables_dpms = true,
+        key_press_enables_dpms  = true,
     },
 })
 
@@ -242,7 +244,7 @@ hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("footclient --app-id=settings-tui --t
 hl.bind(mainMod .. " + C", hl.dsp.window.close(), { description = "Close window" })
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("footclient --app-id=power-menu-tui --title='Power' --window-size-chars=88x23 TruDE-power-menu-tui"), { description = "Open power menu" })
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), { description = "Open file manager" })
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(lock), { description = "Lock screen" })
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(lock), { locked = true, description = "Lock screen" })
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("TruDE-dictation"), { description = "Toggle voice dictation" })
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu), { description = "Open application launcher" })

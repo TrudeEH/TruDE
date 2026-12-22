@@ -9,7 +9,15 @@ locked() {
     hyprctl -j locked | jq -e '.locked == true' >/dev/null
 }
 
-locked && exit 0
+turn_off_screens() {
+    sleep 0.4
+    locked && hyprctl dispatch dpms off >/dev/null 2>&1 || true
+}
+
+if locked; then
+    turn_off_screens
+    exit 0
+fi
 
 if [ ! -x "$lock_bin" ] || [ "$lock_dir/lock.c" -nt "$lock_bin" ] || [ "$lock_dir/build.sh" -nt "$lock_bin" ]; then
     "$lock_dir/build.sh"
@@ -20,7 +28,10 @@ setsid -f "$lock_bin" </dev/null
 # swayidle holds its logind sleep-delay inhibitor while this command runs.
 attempts=0
 while [ "$attempts" -lt 100 ]; do
-    locked && exit 0
+    if locked; then
+        turn_off_screens
+        exit 0
+    fi
     sleep 0.1
     attempts=$((attempts + 1))
 done
